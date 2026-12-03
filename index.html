@@ -1,0 +1,1021 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#c2410c">
+<title>iPixel Panel</title>
+<style>
+  /* BTN Home / MNB tasarım dili: varsayılan ana renk koyu turuncu; tema data-theme (yok = otomatik / light / dark) */
+  :root {
+    color-scheme: light;
+    --acc-l: #c2410c; --acc-d: #ea580c;
+    --bg: #f5f5f4; --card: #ffffff; --card2: #fafaf9; --text: #1c1917; --muted: #6b6560;
+    --line: #e7e5e4; --accent: var(--acc-l); --ok: #16a34a; --off: #a8a29e;
+    --err: #dc2626; --warn: #b45309; --led-off: #2a2523; --panel-bg: #0c0b0a;
+    --acc-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+    --ic-acc: var(--accent);
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #121110; --card: #1c1a19; --card2: #232120; --text: #ede9e6; --muted: #a8a19b;
+    --line: #2f2b29; --accent: var(--acc-d); --ok: #22c55e; --off: #57534e;
+    --err: #ef4444; --warn: #f59e0b; --led-off: #221e1c; --panel-bg: #050404;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #121110; --card: #1c1a19; --card2: #232120; --text: #ede9e6; --muted: #a8a19b;
+      --line: #2f2b29; --accent: var(--acc-d); --ok: #22c55e; --off: #57534e;
+      --err: #ef4444; --warn: #f59e0b; --led-off: #221e1c; --panel-bg: #050404;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.45;
+         font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  svg.ic { width: 22px; height: 22px; fill: currentColor; flex: none; }
+  button, input, select { font: inherit; color: inherit; }
+
+  header { position: sticky; top: 0; z-index: 5; background: var(--card); border-bottom: 1px solid var(--line);
+           display: flex; align-items: center; gap: 10px; padding: 10px 16px; padding-top: max(10px, env(safe-area-inset-top)); }
+  header h1 { font-size: 17px; margin: 0; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+  header h1 svg { width: 26px; height: 26px; }
+  header .sp { flex: 1; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 99px;
+          background: var(--card2); border: 1px solid var(--line); font-size: 13px; color: var(--muted); white-space: nowrap; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--off); flex: none; }
+  .dot.ok { background: var(--ok); } .dot.busy { background: var(--warn); animation: blink 1s infinite; } .dot.err { background: var(--err); }
+  @keyframes blink { 50% { opacity: .3; } }
+  .chip.dirty { color: var(--accent); border-color: var(--accent); background: var(--acc-soft); cursor: pointer; }
+
+  nav.tabs { display: flex; gap: 4px; padding: 8px 16px 0; max-width: 980px; margin: 0 auto; }
+  nav.tabs button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px;
+                    border: 0; background: none; border-bottom: 3px solid transparent; color: var(--muted); cursor: pointer; font-weight: 600; }
+  nav.tabs button.active { color: var(--accent); border-bottom-color: var(--accent); }
+  main { max-width: 980px; margin: 0 auto; padding: 14px 16px 96px; }
+  section[hidden] { display: none !important; }
+  .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); align-items: start; }
+  .grid > *, .card, .textbox > input { min-width: 0; }
+  html, body { overflow-x: hidden; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+  .card h2 { font-size: 15px; margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+  .card h2 .sp { flex: 1; }
+  .muted { color: var(--muted); } .small { font-size: 13px; }
+  .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .row + .row, .field + .field, .row + .field, .field + .row { margin-top: 10px; }
+  .field label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+  .kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 14px; }
+  .kv span:nth-child(odd) { color: var(--muted); }
+  .kv span:nth-child(even) { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
+  .btn { min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--card2);
+         cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; }
+  .btn:hover:not(:disabled) { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; --ic-acc: #fff; }
+  .btn.danger { color: var(--err); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.sm { min-height: 36px; padding: 0 12px; font-size: 14px; }
+  .btn.wide { flex: 1; }
+  input[type=text], input[type=number], select { min-height: 44px; border-radius: 10px; border: 1px solid var(--line);
+         background: var(--card2); padding: 0 12px; width: 100%; }
+  input[type=text]:focus, input[type=number]:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  input[type=range] { width: 100%; accent-color: var(--accent); min-height: 32px; }
+  input[type=color] { width: 44px; height: 44px; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: none; cursor: pointer; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--card2); }
+  .seg button { min-height: 40px; min-width: 44px; padding: 0 12px; border: 0; background: none; cursor: pointer; color: var(--muted); font-weight: 600; }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button.active { background: var(--accent); color: #fff; }
+  .switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; cursor: pointer; }
+  .switch input { appearance: none; width: 46px; height: 28px; border-radius: 99px; background: var(--off); position: relative; cursor: pointer; flex: none; transition: .15s; }
+  .switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: .15s; }
+  .switch input:checked { background: var(--accent); } .switch input:checked::after { left: 21px; }
+  .sw-list { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .sw-list input[type=color] { width: 40px; height: 40px; }
+  .sw { width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--line); cursor: pointer; padding: 0; }
+  .sw.active { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  /* Panel önizleme */
+  .preview { background: var(--panel-bg); border-radius: 12px; padding: 10px; display: flex; justify-content: center; }
+  .preview canvas { width: 100%; max-width: 640px; image-rendering: pixelated; display: block; }
+  .textbox { display: flex; gap: 8px; }
+  .textbox input { font-size: 17px; }
+  .recent { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .recent button { border: 1px solid var(--line); background: var(--card2); border-radius: 99px; padding: 6px 12px; cursor: pointer; max-width: 100%;
+                   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-height: 36px; }
+
+  /* Tarama listesi */
+  .devs { display: flex; flex-direction: column; gap: 6px; }
+  .dev { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card2); min-height: 56px; }
+  .dev .nm { font-weight: 600; } .dev .mac { font-size: 12px; color: var(--muted); font-family: ui-monospace, Consolas, monospace; }
+  .dev .info { flex: 1; min-width: 0; overflow: hidden; }
+  .dev.cur { border-color: var(--accent); background: var(--acc-soft); }
+  .bars { display: inline-flex; gap: 2px; align-items: flex-end; height: 16px; }
+  .bars i { width: 4px; background: var(--off); border-radius: 1px; }
+  .bars i.on { background: var(--ok); }
+  .badge { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 99px; background: var(--acc-soft); color: var(--accent); }
+
+  /* Kayıt */
+  .log { font-size: 13px; max-height: 60vh; overflow: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--card2); }
+  .log div { padding: 5px 10px; border-bottom: 1px solid var(--line); display: flex; gap: 8px; }
+  .log div:last-child { border-bottom: 0; }
+  .log time { color: var(--muted); font-variant-numeric: tabular-nums; flex: none; }
+  .log .raw { font-family: ui-monospace, Consolas, monospace; color: var(--muted); overflow-wrap: anywhere; display: block; }
+  .log .d-out b { color: var(--accent); } .log .d-err b { color: var(--err); } .log .d-ok b { color: var(--ok); }
+  .log b { font-weight: 600; flex: none; }
+  .log .tx { min-width: 0; }
+
+  .note { font-size: 13px; color: var(--muted); background: var(--card2); border: 1px dashed var(--line); border-radius: 10px; padding: 8px 10px; }
+  .warnbox { font-size: 14px; border-radius: 10px; padding: 10px 12px; background: color-mix(in srgb, var(--warn) 14%, transparent); }
+  .toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 10px 16px;
+           border-radius: 10px; font-size: 14px; z-index: 20; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: calc(100% - 32px); }
+  .toast.show { opacity: 1; }
+  .locked { opacity: .5; pointer-events: none; }
+
+  @media (max-width: 760px) {
+    nav.tabs { position: fixed; bottom: 0; left: 0; right: 0; z-index: 6; background: var(--card); border-top: 1px solid var(--line);
+               padding: 0 4px; padding-bottom: env(safe-area-inset-bottom); gap: 0; }
+    nav.tabs button { flex-direction: column; gap: 2px; font-size: 11px; min-height: 60px; border-bottom: 0; border-top: 3px solid transparent; }
+    nav.tabs button.active { border-top-color: var(--accent); }
+    main { padding-bottom: 100px; }
+    header .hide-m { display: none; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- Kendi çizimimiz iki tonlu simgeler: ana ton currentColor, vurgu --ic-acc -->
+  <symbol id="i-panel" viewBox="0 0 24 24"><rect x="1.5" y="6" width="21" height="12" rx="2.4"/><g style="fill:var(--ic-acc)"><circle cx="6" cy="10" r="1.3"/><circle cx="10" cy="10" r="1.3"/><circle cx="14" cy="10" r="1.3"/><circle cx="18" cy="10" r="1.3"/><circle cx="6" cy="14" r="1.3"/><circle cx="10" cy="14" r="1.3"/><circle cx="14" cy="14" r="1.3"/><circle cx="18" cy="14" r="1.3"/></g></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M9 4.5h6v5.2a3 3 0 0 1-3 3 3 3 0 0 1-3-3z"/><rect x="10.9" y="12.5" width="2.2" height="9" rx="1.1"/><rect style="fill:var(--ic-acc)" x="9.8" y="1.6" width="1.9" height="3.6" rx=".9"/><rect style="fill:var(--ic-acc)" x="12.3" y="1.6" width="1.9" height="3.6" rx=".9"/><path style="fill:var(--ic-acc)" d="M17.5 13.5l3 2.5-3 2.5zM6.5 13.5l-3 2.5 3 2.5z"/></symbol>
+  <symbol id="i-text" viewBox="0 0 24 24"><rect x="2.5" y="3" width="19" height="4" rx="1.4"/><rect x="9.9" y="5" width="4.2" height="16" rx="1.4"/><rect style="fill:var(--ic-acc)" x="16" y="15.5" width="6" height="2.2" rx="1.1"/><rect style="fill:var(--ic-acc)" x="17.9" y="13.6" width="2.2" height="6" rx="1.1"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><rect x="2.5" y="5.2" width="19" height="2.2" rx="1.1"/><rect x="2.5" y="11" width="19" height="2.2" rx="1.1"/><rect x="2.5" y="16.8" width="19" height="2.2" rx="1.1"/><circle style="fill:var(--ic-acc)" cx="8" cy="6.3" r="2.8"/><circle style="fill:var(--ic-acc)" cx="16" cy="12.1" r="2.8"/><circle style="fill:var(--ic-acc)" cx="10" cy="17.9" r="2.8"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M10.3 2h3.4l.6 2.7a7.6 7.6 0 0 1 1.9 1.1l2.6-.9 1.7 2.9-2 1.9a7.7 7.7 0 0 1 0 2.2l2 1.9-1.7 2.9-2.6-.9a7.6 7.6 0 0 1-1.9 1.1l-.6 2.7h-3.4l-.6-2.7a7.6 7.6 0 0 1-1.9-1.1l-2.6.9-1.7-2.9 2-1.9a7.7 7.7 0 0 1 0-2.2l-2-1.9 1.7-2.9 2.6.9a7.6 7.6 0 0 1 1.9-1.1zM12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6z"/><circle style="fill:var(--ic-acc)" cx="12" cy="12" r="2.2"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><rect x="7.5" y="4.6" width="14" height="2.4" rx="1.2"/><rect x="7.5" y="10.8" width="14" height="2.4" rx="1.2"/><rect x="7.5" y="17" width="14" height="2.4" rx="1.2"/><circle style="fill:var(--ic-acc)" cx="3.8" cy="5.8" r="1.7"/><circle style="fill:var(--ic-acc)" cx="3.8" cy="12" r="1.7"/><circle style="fill:var(--ic-acc)" cx="3.8" cy="18.2" r="1.7"/></symbol>
+  <symbol id="i-radio" viewBox="0 0 24 24"><path style="fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round" d="M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8M8.6 8.6a4.8 4.8 0 0 0 0 6.8M15.4 8.6a4.8 4.8 0 0 1 0 6.8"/><circle style="fill:var(--ic-acc)" cx="12" cy="12" r="2.4"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M2.6 10.6L20.4 3a.8.8 0 0 1 1 1l-7.6 17.8a.8.8 0 0 1-1.5-.1l-2-7.7-7.7-2a.8.8 0 0 1 0-1.4z"/><path style="fill:var(--ic-acc)" d="M10.3 13.7l4.4-4.4"/><path style="fill:none;stroke:var(--ic-acc);stroke-width:2;stroke-linecap:round" d="M10.4 13.6l5-5"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.6"/><g style="fill:var(--ic-acc)"><rect x="11" y="1.5" width="2" height="3.6" rx="1"/><rect x="11" y="18.9" width="2" height="3.6" rx="1"/><rect x="1.5" y="11" width="3.6" height="2" rx="1"/><rect x="18.9" y="11" width="3.6" height="2" rx="1"/><rect x="11" y="1.5" width="2" height="3.6" rx="1" transform="rotate(45 12 12)"/><rect x="11" y="18.9" width="2" height="3.6" rx="1" transform="rotate(45 12 12)"/><rect x="1.5" y="11" width="3.6" height="2" rx="1" transform="rotate(45 12 12)"/><rect x="18.9" y="11" width="3.6" height="2" rx="1" transform="rotate(45 12 12)"/></g></symbol>
+  <symbol id="i-power" viewBox="0 0 24 24"><path style="fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round" d="M7 6.6a7.6 7.6 0 1 0 10 0"/><rect style="fill:var(--ic-acc)" x="10.8" y="2" width="2.4" height="9.5" rx="1.2"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path style="fill:none;stroke:var(--ic-acc);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round" d="M12 6.5V12l3.6 2.4"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M4.5 2.5h12.2l4.8 4.8v12.2a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2z"/><rect style="fill:var(--ic-acc)" x="6.5" y="2.5" width="9" height="5.5" rx=".8"/><circle style="fill:var(--ic-acc)" cx="12" cy="15" r="3"/></symbol>
+  <symbol id="i-rotate" viewBox="0 0 24 24"><path style="fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round" d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path style="fill:var(--ic-acc)" d="M21 2.8v6.6h-6.6z"/></symbol>
+  <symbol id="i-slot" viewBox="0 0 24 24"><rect x="2.5" y="3" width="8" height="8" rx="2"/><rect x="13.5" y="3" width="8" height="8" rx="2"/><rect x="2.5" y="13" width="8" height="8" rx="2"/><rect style="fill:var(--ic-acc)" x="13.5" y="13" width="8" height="8" rx="2"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14l-1.2 13a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"/><rect style="fill:var(--ic-acc)" x="3" y="3.6" width="18" height="2.4" rx="1.2"/><rect style="fill:var(--ic-acc)" x="9" y="1.6" width="6" height="2.6" rx="1"/></symbol>
+  <symbol id="i-chip" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2.2"/><g style="fill:var(--ic-acc)"><rect x="2.5" y="8.2" width="3.2" height="1.8" rx=".9"/><rect x="18.3" y="8.2" width="3.2" height="1.8" rx=".9"/><rect x="2.5" y="14" width="3.2" height="1.8" rx=".9"/><rect x="18.3" y="14" width="3.2" height="1.8" rx=".9"/><rect x="8.2" y="2.5" width="1.8" height="3.2" rx=".9"/><rect x="14" y="2.5" width="1.8" height="3.2" rx=".9"/><rect x="8.2" y="18.3" width="1.8" height="3.2" rx=".9"/><rect x="14" y="18.3" width="1.8" height="3.2" rx=".9"/></g></symbol>
+  <symbol id="i-cable" viewBox="0 0 24 24"><rect x="3" y="2" width="8" height="9" rx="1.8"/><path style="fill:none;stroke:var(--ic-acc);stroke-width:2.4;stroke-linecap:round" d="M7 11v4a5 5 0 0 0 10 0V9"/><rect x="13" y="2" width="8" height="7" rx="1.8"/></symbol>
+</svg>
+
+<header>
+  <h1><svg class="ic"><use href="#i-panel"/></svg>iPixel Panel</h1>
+  <span class="sp"></span>
+  <span class="chip" id="dirtyChip" hidden title="Kalıcı kaydet">Kaydedilmedi</span>
+  <span class="chip"><span class="dot" id="usbDot"></span><span id="usbTxt">Kart yok</span></span>
+  <span class="chip hide-m"><span class="dot" id="bleDot"></span><span id="bleTxt">Panel yok</span></span>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="conn" class="active"><svg class="ic"><use href="#i-link"/></svg>Bağlantı</button>
+  <button data-tab="text"><svg class="ic"><use href="#i-text"/></svg>Metin</button>
+  <button data-tab="ctrl"><svg class="ic"><use href="#i-sliders"/></svg>Kontrol</button>
+  <button data-tab="set"><svg class="ic"><use href="#i-gear"/></svg>Ayarlar</button>
+  <button data-tab="log"><svg class="ic"><use href="#i-list"/></svg>Kayıt</button>
+</nav>
+
+<main>
+<!-- ========== BAĞLANTI ========== -->
+<section id="tab-conn">
+  <div class="grid">
+    <div class="card">
+      <h2><svg class="ic"><use href="#i-cable"/></svg>Kart (USB)</h2>
+      <div id="noApi" class="warnbox" hidden>Bu tarayıcı USB bağlantısını desteklemiyor. Bilgisayarda Chrome/Edge, Android'de Chrome kullanın. Sayfa HTTPS'ten (veya yerelden) açılmalı.</div>
+      <div class="kv" id="usbKv">
+        <span>Durum</span><span id="kvUsb">Bağlı değil</span>
+        <span>Yöntem</span><span id="kvMethod">-</span>
+        <span>Firmware</span><span id="kvFw">-</span>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn primary wide" id="btnUsb"><svg class="ic"><use href="#i-cable"/></svg>Karta bağlan</button>
+        <button class="btn" id="btnUsbOff" hidden>Kes</button>
+      </div>
+    </div>
+
+    <div class="card" id="panelCard">
+      <h2><svg class="ic"><use href="#i-panel"/></svg>Panel (Bluetooth)<span class="sp"></span><span class="chip"><span class="dot" id="bleDot2"></span><span id="bleTxt2">-</span></span></h2>
+      <div class="kv">
+        <span>Ad</span><span id="kvName">-</span>
+        <span>MAC</span><span id="kvMac">-</span>
+        <span>Sinyal</span><span id="kvRssi">-</span>
+        <span>Boyut</span><span id="kvSize">-</span>
+        <span>Panel yazılımı</span><span id="kvPver">-</span>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn wide" id="btnBleOn">Bağlan</button>
+        <button class="btn wide" id="btnBleOff">Kes</button>
+        <button class="btn danger" id="btnForget">Unut</button>
+      </div>
+    </div>
+
+    <div class="card" id="scanCard">
+      <h2><svg class="ic"><use href="#i-radio"/></svg>Panel ara<span class="sp"></span>
+        <button class="btn sm primary" id="btnScan">Tara</button></h2>
+      <p class="muted small" style="margin:0 0 10px">Panel açık olmalı. iPixel Color uygulaması telefona bağlıysa önce uygulamadan çıkın; panel aynı anda tek cihaza bağlanır.</p>
+      <div class="devs" id="devs"><div class="muted small">Henüz tarama yapılmadı.</div></div>
+      <label class="switch small" style="margin-top:6px"><span class="muted">Diğer Bluetooth cihazlarını da göster</span><input type="checkbox" id="showAll"></label>
+    </div>
+  </div>
+</section>
+
+<!-- ========== METİN ========== -->
+<section id="tab-text" hidden>
+  <div class="grid" style="grid-template-columns:1fr">
+    <div class="card">
+      <h2><svg class="ic"><use href="#i-panel"/></svg>Önizleme<span class="sp"></span><span class="muted small" id="pvInfo"></span></h2>
+      <div class="preview"><canvas id="pv" width="640" height="160"></canvas></div>
+      <div class="field" style="margin-top:12px">
+        <div class="textbox">
+          <input type="text" id="txt" maxlength="200" placeholder="Panele yazılacak metin" value="Merhaba" autocomplete="off">
+          <button class="btn primary" id="btnSend"><svg class="ic"><use href="#i-send"/></svg>Gönder</button>
+        </div>
+        <div class="recent" id="recent"></div>
+      </div>
+    </div>
+  </div>
+  <div class="grid" style="margin-top:14px">
+    <div class="card">
+      <h2>Renk</h2>
+      <div class="row">
+        <input type="color" id="color" value="#ffffff">
+        <div class="sw-list" id="colorPresets"></div>
+      </div>
+      <div class="field"><label for="fx">Renk efekti</label>
+        <select id="fx"></select></div>
+      <label class="switch"><span>Arka plan rengi</span><input type="checkbox" id="bgon"></label>
+      <div class="row" id="bgRow"><input type="color" id="bg" value="#800000"><div class="sw-list" id="bgPresets"></div></div>
+    </div>
+    <div class="card">
+      <h2>Hareket</h2>
+      <div class="field"><label for="anim">Animasyon</label><select id="anim"></select></div>
+      <div class="field"><label>Hız <b id="spdV"></b></label><input type="range" id="spd" min="0" max="100"></div>
+      <div class="field"><label>Hizalama</label>
+        <div class="seg" id="alignSeg"><button data-v="0">Sol</button><button data-v="1">Orta</button><button data-v="2">Sağ</button></div></div>
+      <label class="switch"><span>Sığmayan metni sola kaydır</span><input type="checkbox" id="fit"></label>
+      <label class="switch"><span>Dikey yazı</span><input type="checkbox" id="vert"></label>
+      <div class="field"><label for="slot">Panelde kayıt yeri</label>
+        <select id="slot"></select></div>
+    </div>
+  </div>
+  <p class="note" style="margin-top:14px">Önizleme yaklaşık bir görünümdür; hız ve efektler panelde farklı görünebilir. Bu ayarlar karta anında uygulanır, kalıcı olması için <b>Ayarlar → Kalıcı kaydet</b>.</p>
+</section>
+
+<!-- ========== KONTROL ========== -->
+<section id="tab-ctrl" hidden>
+  <div class="grid">
+    <div class="card">
+      <h2><svg class="ic"><use href="#i-sun"/></svg>Parlaklık ve güç</h2>
+      <div class="field"><label>Parlaklık <b id="briV"></b></label><input type="range" id="bri" min="0" max="100"></div>
+      <div class="row">
+        <button class="btn wide" id="btnOn"><svg class="ic"><use href="#i-power"/></svg>Aç</button>
+        <button class="btn wide" id="btnOff">Kapat</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2><svg class="ic"><use href="#i-rotate"/></svg>Yön</h2>
+      <div class="seg" id="orientSeg"><button data-v="0">0</button><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button></div>
+      <p class="muted small">0 normal. Diğer değerlerin anlamı panelde denenip not edilecek.</p>
+    </div>
+    <div class="card">
+      <h2><svg class="ic"><use href="#i-clock"/></svg>Saat</h2>
+      <div class="row"><button class="btn wide" id="btnTime">Saati telefondan eşitle</button></div>
+      <div class="field"><label for="clkStyle">Saat görünümü</label><select id="clkStyle"></select></div>
+      <label class="switch"><span>24 saat</span><input type="checkbox" id="clk24" checked></label>
+      <label class="switch"><span>Tarihi göster</span><input type="checkbox" id="clkDate"></label>
+      <div class="row"><button class="btn primary wide" id="btnClock">Saati panelde göster</button></div>
+    </div>
+    <div class="card">
+      <h2><svg class="ic"><use href="#i-slot"/></svg>Kayıt yerleri</h2>
+      <div class="row">
+        <select id="slotSel" style="width:auto;flex:1"></select>
+        <button class="btn" id="btnSlotShow">Göster</button>
+        <button class="btn danger" id="btnSlotDel">Sil</button>
+      </div>
+      <p class="muted small">Gönderilen metin seçili kayıt yerine yazılır (Metin → Panelde kayıt yeri).</p>
+    </div>
+    <div class="card">
+      <h2>Skor ve kronometre</h2>
+      <div class="row">
+        <input type="number" id="sc1" min="0" max="99" value="0" style="width:90px">
+        <span class="muted">:</span>
+        <input type="number" id="sc2" min="0" max="99" value="0" style="width:90px">
+        <button class="btn" id="btnScore">Skoru göster</button>
+      </div>
+      <div class="row">
+        <button class="btn wide" data-timer="1">Başlat</button>
+        <button class="btn wide" data-timer="2">Duraklat</button>
+        <button class="btn wide" data-timer="0">Durdur</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2><svg class="ic"><use href="#i-trash"/></svg>Paneli sıfırla</h2>
+      <p class="muted small" style="margin-top:0">Paneldeki tüm kayıtlı içerik ve panel ayarları silinir.</p>
+      <button class="btn danger" id="btnClear">Paneli sıfırla</button>
+    </div>
+  </div>
+</section>
+
+<!-- ========== AYARLAR ========== -->
+<section id="tab-set" hidden>
+  <div class="grid">
+    <div class="card">
+      <h2><svg class="ic"><use href="#i-save"/></svg>Kalıcı ayarlar</h2>
+      <p class="muted small" style="margin-top:0">Kartın hafızasına yazılır; enerji kesilince kaybolmaz. Metin stili, parlaklık ve yön de bu kayda dahildir.</p>
+      <div class="field"><label for="bootTxt">Açılış metni</label><input type="text" id="bootTxt" maxlength="120"></div>
+      <label class="switch"><span>Panel bağlanınca açılış metnini gönder</span><input type="checkbox" id="bootsend"></label>
+      <label class="switch"><span>Kart açılınca panele otomatik bağlan</span><input type="checkbox" id="autoc"></label>
+      <div class="row" style="margin-top:12px">
+        <button class="btn primary wide" id="btnSave"><svg class="ic"><use href="#i-save"/></svg>Kalıcı kaydet</button>
+      </div>
+      <div class="row">
+        <button class="btn wide" id="btnLoad">Kayıtlı ayarlara dön</button>
+        <button class="btn wide" id="btnDefaults">Varsayılanlar</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2><svg class="ic"><use href="#i-chip"/></svg>RS485 / Modbus RTU</h2>
+      <div class="note" style="margin-bottom:10px">Sonraki aşama. Değerler şimdiden kaydedilir, RS485 haberleşmesi eklenince kullanılacak.</div>
+      <div class="field"><label for="sid">Slave adresi (1–247)</label><input type="number" id="sid" min="1" max="247"></div>
+      <div class="field"><label>Baud hızı</label>
+        <div class="seg" id="baudSeg"><button data-v="1">9600</button><button data-v="2">115200</button></div></div>
+    </div>
+    <div class="card">
+      <h2>Görünüm</h2>
+      <div class="field"><label>Tema</label>
+        <div class="seg" id="themeSeg"><button data-v="auto">Otomatik</button><button data-v="light">Açık</button><button data-v="dark">Koyu</button></div></div>
+      <div class="field"><label>Ana renk</label><div class="sw-list" id="accentRow"></div></div>
+      <div class="field"><label>USB bağlantı yöntemi</label>
+        <div class="seg" id="methodSeg"><button data-v="auto">Otomatik</button><button data-v="serial">Web Serial</button><button data-v="usb">WebUSB</button></div></div>
+    </div>
+    <div class="card">
+      <h2><svg class="ic"><use href="#i-chip"/></svg>Kart bilgisi</h2>
+      <div class="kv">
+        <span>Firmware</span><span id="kvFw2">-</span>
+        <span>Kart MAC</span><span id="kvEsp">-</span>
+        <span>Çalışma süresi</span><span id="kvUp">-</span>
+        <span>Boş bellek</span><span id="kvHeap">-</span>
+        <span>BLE MTU</span><span id="kvMtu">-</span>
+      </div>
+      <div class="row" style="margin-top:12px"><button class="btn" id="btnReboot">Kartı yeniden başlat</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== KAYIT ========== -->
+<section id="tab-log" hidden>
+  <div class="card">
+    <h2><svg class="ic"><use href="#i-list"/></svg>Kayıt<span class="sp"></span>
+      <label class="switch small" style="min-height:0"><span class="muted">Ham satırlar</span><input type="checkbox" id="rawLog"></label>
+      <button class="btn sm" id="btnLogClr">Temizle</button></h2>
+    <div class="log" id="log"></div>
+  </div>
+  <div class="grid" style="margin-top:14px">
+    <div class="card">
+      <h2>Ham bayt gönder (HEX)</h2>
+      <div class="textbox"><input type="text" id="rawHex" placeholder="ör. 0500048032" autocomplete="off" spellcheck="false">
+        <button class="btn" id="btnRaw">Gönder</button></div>
+      <p class="muted small">Doğrudan panele (BLE) gider. Protokol denemeleri için.</p>
+    </div>
+    <div class="card">
+      <h2>Kart komutu</h2>
+      <div class="textbox"><input type="text" id="rawCmd" placeholder="ör. INFO veya SET bri 50" autocomplete="off" spellcheck="false">
+        <button class="btn" id="btnCmd">Gönder</button></div>
+      <p class="muted small">Boşluklar TAB'a çevrilir; TEXT komutunda metin tek alan olarak gider.</p>
+    </div>
+  </div>
+</section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script src="font.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const ESP_VID = 0x303a;
+const LOOK_KEY = "ipixel.look.v1", RECENT_KEY = "ipixel.recent.v1";
+
+// ---------- Kalıcı tarayıcı tercihleri (yalnız bu cihaz) ----------
+const store = {
+  get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+
+// ---------- Görünüm ----------
+const COLORS = [
+  ["Turuncu", "#c2410c", "#ea580c"], ["Kırmızı", "#b91c1c", "#ef4444"], ["Pembe", "#be185d", "#ec4899"],
+  ["Mor", "#7e22ce", "#a855f7"], ["Çivit", "#4338ca", "#6366f1"], ["Mavi", "#1d4ed8", "#3b82f6"],
+  ["Camgöbeği", "#0e7490", "#06b6d4"], ["Yeşil", "#15803d", "#22c55e"], ["Kehribar", "#b45309", "#f59e0b"],
+  ["Gri", "#475569", "#94a3b8"],
+];
+let look = { theme: "auto", accent: 0, method: "auto", ...store.get(LOOK_KEY, {}) };
+function applyLook() {
+  const root = document.documentElement;
+  if (look.theme === "auto") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", look.theme);
+  const c = COLORS[look.accent] || COLORS[0];
+  root.style.setProperty("--acc-l", c[1]); root.style.setProperty("--acc-d", c[2]);
+  document.querySelector('meta[name="theme-color"]').content = c[1];
+  segSet("themeSeg", look.theme); segSet("methodSeg", look.method);
+  document.querySelectorAll("#accentRow .sw").forEach((b, i) => b.classList.toggle("active", i === look.accent));
+}
+
+// ---------- Küçük yardımcılar ----------
+function segSet(id, v) { document.querySelectorAll(`#${id} button`).forEach(b => b.classList.toggle("active", b.dataset.v === String(v))); }
+function segBind(id, fn) { $(id).addEventListener("click", e => { const b = e.target.closest("button"); if (b) fn(b.dataset.v); }); }
+let toastT;
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2600); }
+const hex6 = c => c.replace("#", "").toUpperCase();
+
+// ---------- Durum ----------
+const S = {
+  link: null, method: "-", fw: "-", espMac: "-",
+  ble: { state: 0, mac: "", name: "" },
+  cfg: {}, saved: {},
+  info: { rssi: 0, mtu: 0, w: 64, h: 16, pver: "-", up: 0, heap: 0 },
+  devs: new Map(), scanning: false,
+};
+const BLE_TXT = ["Panel seçilmedi", "Bağlı değil", "Bağlanıyor…", "Bağlı"];
+const PERSIST_KEYS = ["bri", "spd", "anim", "vert", "fit", "color", "fx", "bgon", "bg", "slot", "orient", "auto", "bootsend", "sid", "baud", "align", "boot"];
+
+// ---------- USB taşıyıcıları ----------
+class LineReader {
+  constructor(onLine) { this.dec = new TextDecoder(); this.buf = ""; this.onLine = onLine; }
+  push(bytes) {
+    this.buf += this.dec.decode(bytes, { stream: true });
+    let i;
+    while ((i = this.buf.indexOf("\n")) >= 0) {
+      const l = this.buf.slice(0, i).replace(/\r$/, ""); this.buf = this.buf.slice(i + 1);
+      if (l) this.onLine(l);
+    }
+    if (this.buf.length > 20000) this.buf = "";
+  }
+}
+
+class SerialLink {
+  constructor(port, onLine, onClose) { this.port = port; this.rd = new LineReader(onLine); this.onClose = onClose; this.q = Promise.resolve(); }
+  async open() {
+    await this.port.open({ baudRate: 115200, bufferSize: 16384 });
+    try { await this.port.setSignals({ dataTerminalReady: true, requestToSend: false }); } catch {}
+    this.writer = this.port.writable.getWriter();
+    this.loop();
+  }
+  async loop() {
+    try {
+      while (this.port.readable) {
+        this.reader = this.port.readable.getReader();
+        try { for (;;) { const { value, done } = await this.reader.read(); if (done) break; if (value) this.rd.push(value); } }
+        finally { try { this.reader.releaseLock(); } catch {} }
+        if (this.closing) break;
+      }
+    } catch {}
+    if (!this.closing) this.onClose();
+  }
+  write(s) {
+    const data = new TextEncoder().encode(s);
+    this.q = this.q.then(() => this.writer.write(data)).catch(() => {});
+    return this.q;
+  }
+  async close() {
+    this.closing = true;
+    try { await this.reader?.cancel(); } catch {}
+    try { this.writer?.releaseLock(); } catch {}
+    try { await this.port.close(); } catch {}
+  }
+}
+
+// Android: WebUSB ile CDC-ACM (ESP32-S3 dahili USB-Serial/JTAG)
+class UsbCdcLink {
+  constructor(dev, onLine, onClose) { this.dev = dev; this.rd = new LineReader(onLine); this.onClose = onClose; this.q = Promise.resolve(); }
+  async open() {
+    const d = this.dev;
+    await d.open();
+    if (!d.configuration) await d.selectConfiguration(1);
+    let comm = null, data = null;
+    for (const itf of d.configuration.interfaces) {
+      const a = itf.alternates[0];
+      if (a.interfaceClass === 2 && !comm) comm = itf;
+      if (a.interfaceClass === 10 && !data) data = itf;
+    }
+    if (!data) throw new Error("CDC veri arayüzü bulunamadı");
+    if (comm) { try { await d.claimInterface(comm.interfaceNumber); } catch {} }
+    await d.claimInterface(data.interfaceNumber);
+    const eps = data.alternates[0].endpoints;
+    this.epIn = eps.find(e => e.direction === "in").endpointNumber;
+    this.epOut = eps.find(e => e.direction === "out").endpointNumber;
+    const idx = comm ? comm.interfaceNumber : 0;
+    try { await d.controlTransferOut({ requestType: "class", recipient: "interface", request: 0x20, value: 0, index: idx }, new Uint8Array([0x00, 0xC2, 0x01, 0x00, 0, 0, 8])); } catch {}
+    try { await d.controlTransferOut({ requestType: "class", recipient: "interface", request: 0x22, value: 0x01, index: idx }); } catch {}
+    this.open_ = true;
+    this.loop();
+  }
+  async loop() {
+    try {
+      while (this.open_) {
+        const r = await this.dev.transferIn(this.epIn, 64);
+        if (r.data && r.data.byteLength) this.rd.push(new Uint8Array(r.data.buffer, r.data.byteOffset, r.data.byteLength));
+      }
+    } catch {}
+    if (this.open_) { this.open_ = false; this.onClose(); }
+  }
+  write(s) {
+    const data = new TextEncoder().encode(s);
+    this.q = this.q.then(async () => { for (let o = 0; o < data.length; o += 64) await this.dev.transferOut(this.epOut, data.subarray(o, o + 64)); }).catch(() => {});
+    return this.q;
+  }
+  async close() { this.open_ = false; try { await this.dev.close(); } catch {} }
+}
+
+const isAndroid = /Android/i.test(navigator.userAgent);
+function pickMethod() {
+  if (look.method === "serial" && "serial" in navigator) return "serial";
+  if (look.method === "usb" && "usb" in navigator) return "usb";
+  if (isAndroid && "usb" in navigator) return "usb";
+  if ("serial" in navigator) return "serial";
+  if ("usb" in navigator) return "usb";
+  return null;
+}
+
+async function connectUsb(given) {
+  if (S.link) return;
+  const m = given?.method || pickMethod();
+  if (!m) { $("noApi").hidden = false; return; }
+  let link;
+  try {
+    if (m === "serial") {
+      const port = given?.port || await navigator.serial.requestPort({ filters: [{ usbVendorId: ESP_VID }] });
+      link = new SerialLink(port, handleLine, onUsbClosed);
+    } else {
+      const dev = given?.dev || await navigator.usb.requestDevice({ filters: [{ vendorId: ESP_VID }] });
+      link = new UsbCdcLink(dev, handleLine, onUsbClosed);
+    }
+    setUsb("busy", "Bağlanıyor…");
+    await link.open();
+  } catch (e) {
+    if (e && e.name === "NotFoundError") { setUsb("", "Kart yok"); return; }   // kullanıcı vazgeçti
+    setUsb("err", "Açılamadı");
+    logLine("err", "USB portu açılamadı: " + (e?.message || e));
+    return;
+  }
+  S.link = link; S.method = m === "serial" ? "Web Serial" : "WebUSB";
+  store.set("ipixel.hold", false);
+  setUsb("ok", "Kart bağlı");
+  send("HELLO");
+  setTimeout(syncTime, 300);
+  setTimeout(() => send("INFO"), 600);
+  render();
+}
+async function disconnectUsb(user) {
+  if (!S.link) return;
+  const l = S.link; S.link = null;
+  if (user) store.set("ipixel.hold", true);   // elle kesildi: otomatik bağlanma bekler
+  await l.close();
+  setUsb("", "Kart yok"); render();
+}
+function onUsbClosed() { S.link = null; setUsb("err", "Bağlantı koptu"); logLine("err", "USB bağlantısı koptu"); render(); }
+function setUsb(cls, txt) { $("usbDot").className = "dot " + cls; $("usbTxt").textContent = txt; $("kvUsb").textContent = txt; }
+
+// İzin verilmiş kartı kendiliğinden bul (onay gerekmez)
+async function autoConnect() {
+  if (S.link || store.get("ipixel.hold", false)) return;
+  const m = pickMethod();
+  try {
+    if (m === "serial") {
+      const ps = (await navigator.serial.getPorts()).filter(p => p.getInfo().usbVendorId === ESP_VID);
+      if (ps.length) await connectUsb({ method: "serial", port: ps[0] });
+    } else if (m === "usb") {
+      const ds = (await navigator.usb.getDevices()).filter(d => d.vendorId === ESP_VID);
+      if (ds.length) await connectUsb({ method: "usb", dev: ds[0] });
+    }
+  } catch {}
+}
+
+// ---------- Komut gönderme ----------
+function send(...parts) {
+  const line = parts.map(p => String(p).replace(/[\t\r\n]/g, " ")).join("\t");
+  if (!S.link) { toast("Kart bağlı değil"); return false; }
+  S.link.write(line + "\n");
+  logLine("out", describeOut(parts), line);
+  return true;
+}
+function needPanel() {
+  if (!S.link) { toast("Önce karta bağlanın"); return false; }
+  if (S.ble.state !== 3) { toast("Panel bağlı değil"); return false; }
+  return true;
+}
+function syncTime() {
+  const d = new Date();
+  const dow = d.getDay() === 0 ? 7 : d.getDay();
+  send("TIME", d.getHours(), d.getMinutes(), d.getSeconds(), d.getDate(), d.getMonth() + 1, d.getFullYear() % 100, dow);
+}
+
+// ---------- Gelen satırlar ----------
+const CMD_NAME = { HELLO: "Tanışma", INFO: "Durum", GET: "Ayarları oku", SET: "Ayar", SAVE: "Kalıcı kayıt", LOAD: "Kayıtlı ayarlar",
+  DEFAULTS: "Varsayılanlar", SCAN: "Tarama", PANEL: "Panel seçimi", FORGET: "Paneli unut", CONNECT: "Panele bağlan",
+  DISCONNECT: "Panel bağlantısını kes", TEXT: "Metin", BRI: "Parlaklık", POWER: "Güç", ORIENT: "Yön", CLEAR: "Panel sıfırlama",
+  SLOT: "Kayıt yeri göster", DELSLOT: "Kayıt yeri sil", TIME: "Saat", CLOCK: "Saat görünümü", FUN: "Eğlence modu",
+  PIXEL: "Piksel", TIMER: "Kronometre", SCORE: "Skor", RAW: "Ham bayt", REBOOT: "Yeniden başlat", BOOTLOADER: "Yükleme modu" };
+const ERR_TR = { "panel bagli degil": "Panel bağlı değil", "bilinmeyen komut": "Bilinmeyen komut", "gecersiz hex": "Geçersiz HEX",
+  "gecersiz MAC": "Geçersiz MAC", "tarama suruyor": "Tarama sürüyor", "baglanti deneniyor": "Bağlantı deneniyor",
+  "baglanamadi": "Panele bağlanılamadı", "panel secilmedi": "Panel seçilmedi", "gonderilemedi": "Gönderilemedi", "kayit hatasi": "Kayıt hatası",
+  "baslatilamadi": "Başlatılamadı" };
+const SET_NAME = { bri: "Parlaklık", spd: "Hız", anim: "Animasyon", vert: "Dikey yazı", fit: "Kaydırma", color: "Renk", fx: "Renk efekti",
+  bgon: "Arka plan", bg: "Arka plan rengi", slot: "Kayıt yeri", orient: "Yön", auto: "Otomatik bağlanma", bootsend: "Açılış metni gönderimi",
+  boot: "Açılış metni", sid: "Slave adresi", baud: "Baud", align: "Hizalama" };
+
+function describeOut(p) {
+  const c = String(p[0]).toUpperCase();
+  if (c === "SET") {
+    const k = p[1], v = String(p[2]);
+    const val = k === "anim" ? ANIMS[+v] : k === "fx" ? FX[+v] : k === "align" ? ["Sol", "Orta", "Sağ"][+v]
+      : k === "baud" ? (v === "2" ? "115200" : "9600") : k === "slot" ? `Kayıt ${v}`
+      : ["vert", "fit", "bgon", "auto", "bootsend"].includes(k) ? (v === "1" ? "açık" : "kapalı")
+      : ["color", "bg"].includes(k) ? "#" + v : v;
+    return `${SET_NAME[k] || k} → ${val ?? v}`;
+  }
+  if (c === "TEXT") return `Metin gönder: “${p[1]}”`;
+  return (CMD_NAME[c] || c) + (p.length > 1 && c !== "TIME" ? " " + p.slice(1).join(" ") : "");
+}
+
+function handleLine(line) {
+  const a = line.split("\t");
+  const c = a[0];
+  switch (c) {
+    case "HELLO": S.fw = a[1] || "-"; S.espMac = a[2] || "-"; logLine("in", `Kart: ${S.fw}`, line); break;
+    case "BLE":
+      S.ble = { state: +a[1], mac: a[2] || "", name: a[3] || "" };
+      logLine(S.ble.state === 3 ? "ok" : "in", "Panel: " + BLE_TXT[S.ble.state] + (S.ble.name ? ` (${S.ble.name})` : ""), line);
+      if (S.ble.state !== 3) S.info.rssi = 0;
+      break;
+    case "CFG": {
+      const cfg = {};
+      for (const kv of a.slice(1)) { const i = kv.indexOf("="); if (i > 0) cfg[kv.slice(0, i)] = kv.slice(i + 1); }
+      S.cfg = cfg; S.saved = { ...cfg };
+      logLine("in", "Ayarlar karttan okundu", line);
+      break;
+    }
+    case "INFO":
+      S.fw = a[1] || S.fw;
+      S.info = { ...S.info, rssi: +a[5] || 0, mtu: +a[6] || 0, w: +a[7] || 64, h: +a[8] || 16, pver: a[9] || "-", up: +a[10] || 0, heap: +a[11] || 0 };
+      if (+a[2] !== S.ble.state) S.ble.state = +a[2];
+      if ($("rawLog").checked) logLine("in", "Durum", line);
+      break;
+    case "DEV": {
+      const d = { mac: a[1], type: +a[2], name: a[3] || "", rssi: +a[4], ip: a[5] === "1" };
+      S.devs.set(d.mac, d);
+      if (d.ip) logLine("in", `Panel bulundu: ${d.name || d.mac} (${d.rssi} dBm)`, line);
+      renderDevs();
+      return;
+    }
+    case "PANELINFO": S.info.w = +a[2]; S.info.h = +a[3]; logLine("in", `Panel boyutu ${a[2]}×${a[3]} (tip ${a[1]})`, line); break;
+    case "VER": S.info.pver = a[1]; logLine("in", `Panel yazılımı MCU ${a[1]}, Wi-Fi ${a[2]}`, line); break;
+    case "TX": logLine("tx", `Panele ${a[1]} bayt gönderildi`, line); return;
+    case "NTF": logLine("tx", "Panel bildirimi", line); return;
+    case "ACK": logLine("ok", a[1] === "3" ? "Panel onayladı (tamamlandı)" : `Panel onayladı (${a[1]})`, line); return;
+    case "LOG": logLine("in", a.slice(1).join(" "), line); return;
+    case "OK": onOk(a); break;
+    case "ERR": {
+      const msg = ERR_TR[a[2]] || a.slice(2).join(" ");
+      logLine("err", `${CMD_NAME[a[1]] || a[1]}: ${msg}`, line);
+      toast(msg);
+      if (a[1] === "SCAN") { S.scanning = false; }
+      break;
+    }
+    default: logLine("in", line, line); return;
+  }
+  render();
+}
+
+function onOk(a) {
+  const c = a[1];
+  if (c === "SET") { logLine("ok", `${SET_NAME[a[2]] || a[2]} uygulandı`, a.join("\t")); return; }
+  if (c === "SAVE") { S.saved = { ...S.cfg }; toast("Ayarlar kalıcı kaydedildi"); }
+  if (c === "SCAN") { S.scanning = false; toast(`Tarama bitti: ${a[2]} cihaz`); }
+  if (c === "TEXT") {
+    const ack = a[3];
+    toast(ack === "3" ? "Metin panelde" : ack === "-" ? "Gönderildi, panel onayı gelmedi" : `Gönderildi (onay ${ack})`);
+  }
+  if (c === "PANEL") toast("Panel seçildi, bağlanılıyor");
+  if (c === "DEFAULTS") toast("Varsayılanlar yüklendi (kaydetmeyi unutmayın)");
+  if (c === "LOAD") toast("Kayıtlı ayarlar yüklendi");
+  logLine("ok", "Tamam: " + (CMD_NAME[c] || c) + (a[2] && c !== "TEXT" ? " " + a.slice(2).join(" ") : ""), a.join("\t"));
+}
+
+// ---------- Kayıt ----------
+const LOG_MAX = 400;
+function logLine(kind, text, raw) {
+  const box = $("log");
+  const atBottom = box.scrollTop + box.clientHeight >= box.scrollHeight - 30;
+  const div = document.createElement("div");
+  div.className = "d-" + kind;
+  const t = new Date();
+  const tm = document.createElement("time");
+  tm.textContent = t.toTimeString().slice(0, 8);
+  const sym = document.createElement("b");
+  sym.textContent = kind === "out" ? "→" : kind === "err" ? "!" : kind === "ok" ? "✓" : kind === "tx" ? "≈" : "←";
+  const tx = document.createElement("span");
+  tx.className = "tx";
+  tx.textContent = text;
+  if (raw && raw !== text) { const r = document.createElement("span"); r.className = "raw"; r.textContent = raw; r.hidden = !$("rawLog").checked; tx.appendChild(r); }
+  div.append(tm, sym, tx);
+  box.appendChild(div);
+  while (box.children.length > LOG_MAX) box.firstChild.remove();
+  if (atBottom) box.scrollTop = box.scrollHeight;
+}
+
+// ---------- Ayarlar <-> arayüz ----------
+const ANIMS = ["Sabit", "Sola kayan", "Sağa kayan", "Yukarı kayan", "Aşağı kayan", "Yanıp sönen", "Nefes (söner/yanar)", "Kar yağışı", "Lazer"];
+const FX = ["Yok (seçilen renk)", ...Array.from({ length: 9 }, (_, i) => `Efekt ${i + 1}`)];
+const PRESETS = [["Beyaz", "#ffffff"], ["Kırmızı", "#ff0000"], ["Yeşil", "#00ff00"], ["Mavi", "#0050ff"], ["Sarı", "#ffc800"], ["Turuncu", "#ff6a00"], ["Mor", "#b000ff"], ["Camgöbeği", "#00e0ff"]];
+const BG_PRESETS = [["Koyu kırmızı", "#800000"], ["Koyu yeşil", "#004000"], ["Koyu mavi", "#000060"], ["Sarı", "#806000"]];
+
+function fillSelect(id, items, from = 0) { $(id).innerHTML = items.map((t, i) => `<option value="${i + from}">${t}</option>`).join(""); }
+function buildStatic() {
+  fillSelect("anim", ANIMS); fillSelect("fx", FX);
+  fillSelect("slot", Array.from({ length: 10 }, (_, i) => `Kayıt ${i + 1}`), 1);
+  fillSelect("slotSel", Array.from({ length: 10 }, (_, i) => `Kayıt ${i + 1}`), 1);
+  fillSelect("clkStyle", Array.from({ length: 9 }, (_, i) => `Görünüm ${i}`));
+  const sw = (list, row, fn) => {
+    $(row).innerHTML = "";
+    for (const [n, c] of list) {
+      const b = document.createElement("button"); b.className = "sw"; b.title = n; b.style.background = c; b.dataset.c = c;
+      b.onclick = () => fn(c); $(row).appendChild(b);
+    }
+  };
+  sw(PRESETS, "colorPresets", c => setCfg("color", hex6(c)));
+  sw(BG_PRESETS, "bgPresets", c => setCfg("bg", hex6(c)));
+  $("colorPresets").prepend($("color")); $("bgPresets").prepend($("bg"));   // seçici hazır renklerle aynı satırda kaydırılsın
+  $("accentRow").innerHTML = "";
+  COLORS.forEach(([n, l, d], i) => {
+    const b = document.createElement("button"); b.className = "sw"; b.title = n; b.style.background = `linear-gradient(135deg, ${l} 50%, ${d} 50%)`;
+    b.onclick = () => { look.accent = i; store.set(LOOK_KEY, look); applyLook(); drawPreview(); };
+    $("accentRow").appendChild(b);
+  });
+}
+
+// Ayarı değiştir: arayüz + karta SET
+function setCfg(k, v, quiet) {
+  v = String(v);
+  if (S.cfg[k] === v) return;
+  S.cfg[k] = v;
+  if (S.link) {
+    if (quiet) { S.link.write(`SET\t${k}\t${v}\n`); }
+    else send("SET", k, v);
+  }
+  render();
+}
+let briT;
+function setBriLive(v) { $("briV").textContent = v; S.cfg.bri = String(v); clearTimeout(briT); briT = setTimeout(() => { if (S.link) send("SET", "bri", v); render(); }, 120); }
+
+function isDirty() { return PERSIST_KEYS.some(k => S.cfg[k] !== undefined && S.cfg[k] !== S.saved[k]); }
+
+function render() {
+  const c = S.cfg, on = !!S.link, st = S.ble.state;
+  // Başlık
+  const bd = st === 3 ? "ok" : st === 2 ? "busy" : "";
+  for (const [d, t] of [["bleDot", "bleTxt"], ["bleDot2", "bleTxt2"]]) { $(d).className = "dot " + (on ? bd : ""); $(t).textContent = on ? BLE_TXT[st] : "Kart yok"; }
+  $("dirtyChip").hidden = !(on && isDirty());
+  // Bağlantı
+  $("btnUsb").hidden = on; $("btnUsbOff").hidden = !on;
+  $("kvMethod").textContent = on ? S.method : "-";
+  $("kvFw").textContent = $("kvFw2").textContent = on ? S.fw : "-";
+  $("kvEsp").textContent = on ? S.espMac : "-";
+  $("kvName").textContent = S.ble.name || (S.ble.mac ? "(adsız)" : "-");
+  $("kvMac").textContent = S.ble.mac || "-";
+  $("kvRssi").textContent = st === 3 && S.info.rssi ? `${S.info.rssi} dBm` : "-";
+  $("kvSize").textContent = st === 3 ? `${S.info.w} × ${S.info.h}` : "-";
+  $("kvPver").textContent = st === 3 ? S.info.pver : "-";
+  $("kvUp").textContent = on ? fmtUp(S.info.up) : "-";
+  $("kvHeap").textContent = on && S.info.heap ? `${Math.round(S.info.heap / 1024)} KB` : "-";
+  $("kvMtu").textContent = st === 3 ? S.info.mtu : "-";
+  $("panelCard").classList.toggle("locked", !on); $("scanCard").classList.toggle("locked", !on);
+  $("btnBleOn").disabled = !S.ble.mac || st >= 2; $("btnBleOff").disabled = st < 2; $("btnForget").disabled = !S.ble.mac;
+  $("btnScan").disabled = S.scanning; $("btnScan").textContent = S.scanning ? "Taranıyor…" : "Tara";
+  // Metin stili
+  if (c.color) { $("color").value = "#" + c.color.toLowerCase(); }
+  if (c.bg) $("bg").value = "#" + c.bg.toLowerCase();
+  document.querySelectorAll("#colorPresets .sw").forEach(b => b.classList.toggle("active", hex6(b.dataset.c) === c.color));
+  document.querySelectorAll("#bgPresets .sw").forEach(b => b.classList.toggle("active", hex6(b.dataset.c) === c.bg));
+  if (c.fx !== undefined) $("fx").value = c.fx;
+  $("bgon").checked = c.bgon === "1"; $("bgRow").style.display = c.bgon === "1" ? "" : "none";
+  if (c.anim !== undefined) $("anim").value = c.anim;
+  if (c.spd !== undefined && document.activeElement !== $("spd")) { $("spd").value = c.spd; }
+  $("spdV").textContent = c.spd ?? "";
+  segSet("alignSeg", c.align); segSet("orientSeg", c.orient); segSet("baudSeg", c.baud);
+  $("fit").checked = c.fit === "1"; $("vert").checked = c.vert === "1";
+  if (c.slot) $("slot").value = c.slot;
+  if (c.bri !== undefined && document.activeElement !== $("bri")) $("bri").value = c.bri;
+  $("briV").textContent = c.bri ?? "";
+  if (document.activeElement !== $("bootTxt")) $("bootTxt").value = c.boot ?? "";
+  $("bootsend").checked = c.bootsend === "1"; $("autoc").checked = c.auto === "1";
+  if (document.activeElement !== $("sid")) $("sid").value = c.sid ?? "";
+  document.querySelectorAll("#tab-text .card, #tab-ctrl .card, #tab-set .card:not(:nth-child(3))").forEach(el => el.classList.toggle("locked", !on));
+  $("btnSave").disabled = !isDirty();
+  drawPreview();
+}
+const fmtUp = s => s >= 3600 ? `${Math.floor(s / 3600)} sa ${Math.floor(s % 3600 / 60)} dk` : s >= 60 ? `${Math.floor(s / 60)} dk ${s % 60} sn` : `${s} sn`;
+
+function renderDevs() {
+  const box = $("devs");
+  const all = $("showAll").checked;
+  const list = [...S.devs.values()].filter(d => all || d.ip).sort((a, b) => (b.ip - a.ip) || (b.rssi - a.rssi));
+  if (!list.length) { box.innerHTML = `<div class="muted small">${S.scanning ? "Aranıyor…" : S.devs.size ? "iPixel panel bulunamadı. Panel açık mı?" : "Henüz tarama yapılmadı."}</div>`; return; }
+  box.innerHTML = "";
+  for (const d of list) {
+    const row = document.createElement("div");
+    row.className = "dev" + (d.mac === S.ble.mac ? " cur" : "");
+    const lv = d.rssi > -60 ? 4 : d.rssi > -70 ? 3 : d.rssi > -80 ? 2 : 1;
+    row.innerHTML = `<span class="bars">${[6, 9, 12, 16].map((h, i) => `<i style="height:${h}px" class="${i < lv ? "on" : ""}"></i>`).join("")}</span>
+      <div class="info"><div class="nm"></div><div class="mac"></div></div>`;
+    row.querySelector(".nm").textContent = d.name || "(adsız)";
+    row.querySelector(".mac").textContent = `${d.mac} · ${d.rssi} dBm`;
+    if (d.ip) { const bg = document.createElement("span"); bg.className = "badge"; bg.textContent = "iPixel"; row.querySelector(".nm").append(" ", bg); }
+    const b = document.createElement("button");
+    b.className = "btn sm" + (d.ip ? " primary" : "");
+    b.textContent = d.mac === S.ble.mac ? "Seçili" : "Seç";
+    b.disabled = d.mac === S.ble.mac && S.ble.state === 3;
+    b.onclick = () => send("PANEL", d.mac, d.type, d.name);
+    row.appendChild(b);
+    box.appendChild(row);
+  }
+}
+
+// ---------- Önizleme (64×16 LED) ----------
+const pv = { t0: performance.now(), raf: 0 };
+function glyphOf(ch) { return PANEL_FONT[ch] || PANEL_FONT["?"]; }
+function layoutText(str) {
+  const cols = [];   // her sütun: 16 bit
+  let unknown = 0;
+  for (const ch of str) {
+    let g = PANEL_FONT[ch];
+    if (!g) { unknown++; g = PANEL_FONT["?"]; }
+    const w = Math.max(8, g[0]);
+    for (let x = 0; x < w; x++) { let col = 0; for (let y = 0; y < 16; y++) if ((g[1 + y] >> x) & 1) col |= 1 << y; cols.push(col); }
+  }
+  return { cols, unknown, count: [...str].length };
+}
+function drawPreview() {
+  cancelAnimationFrame(pv.raf);
+  const cv = $("pv"); if (!cv) return;
+  const W = S.info.w || 64, H = S.info.h || 16;
+  const px = Math.floor(640 / W);
+  if (cv.width !== W * px || cv.height !== H * px) { cv.width = W * px; cv.height = H * px; }
+  const ctx = cv.getContext("2d");
+  const text = $("txt").value;
+  const L = layoutText(text);
+  const c = S.cfg;
+  let anim = +(c.anim ?? 0);
+  if (c.fit === "1" && (anim === 0 || anim === 5) && L.cols.length > W) anim = 1;
+  const color = "#" + (c.color || "FFFFFF"), bgOn = c.bgon === "1", bg = "#" + (c.bg || "000000");
+  const fx = +(c.fx ?? 0), align = +(c.align ?? 1), spd = +(c.spd ?? 80);
+  $("pvInfo").textContent = `${L.count} karakter · ${L.cols.length} px` + (L.unknown ? ` · ${L.unknown} desteklenmeyen karakter (?)` : "");
+  const offColor = getComputedStyle(document.documentElement).getPropertyValue("--led-off").trim() || "#222";
+  const pxPerSec = 6 + spd * 0.5;
+  const frame = (now) => {
+    const t = (now - pv.t0) / 1000;
+    let ox = 0, oy = 0, visible = true, alpha = 1;
+    const tw = L.cols.length;
+    const base = align === 0 ? 0 : align === 2 ? W - tw : Math.floor((W - tw) / 2);
+    if (anim === 1) ox = W - Math.floor((t * pxPerSec) % (tw + W));
+    else if (anim === 2) ox = -tw + Math.floor((t * pxPerSec) % (tw + W));
+    else if (anim === 3) { ox = base; oy = H - Math.floor((t * pxPerSec / 2) % (H * 2)); }
+    else if (anim === 4) { ox = base; oy = -H + Math.floor((t * pxPerSec / 2) % (H * 2)); }
+    else { ox = base; if (anim === 5) visible = Math.floor(t * (1 + spd / 40)) % 2 === 0; if (anim === 6) alpha = 0.25 + 0.75 * Math.abs(Math.sin(t * 1.5)); }
+    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--panel-bg").trim() || "#000";
+    ctx.fillRect(0, 0, cv.width, cv.height);
+    const r = px * 0.38;
+    for (let x = 0; x < W; x++) {
+      const ci = x - ox;
+      const col = ci >= 0 && ci < tw && visible ? L.cols[ci] : 0;
+      for (let y = 0; y < H; y++) {
+        const yy = y - oy;
+        const on = yy >= 0 && yy < 16 && ((col >> yy) & 1);
+        let fill = offColor; let a = 1;
+        if (on) { fill = fx ? `hsl(${((x * 6 + t * 80 * (fx % 3 + 1)) % 360)},100%,55%)` : color; a = alpha; }
+        else if (bgOn && visible) fill = bg;
+        ctx.globalAlpha = a;
+        ctx.fillStyle = fill;
+        ctx.beginPath(); ctx.arc(x * px + px / 2, y * px + px / 2, r, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+    if (anim !== 0 || fx) pv.raf = requestAnimationFrame(frame);
+  };
+  frame(performance.now());
+}
+
+// ---------- Son gönderilenler (yalnız bu cihaz) ----------
+function renderRecent() {
+  const list = store.get(RECENT_KEY, []);
+  $("recent").innerHTML = "";
+  for (const t of list) {
+    const b = document.createElement("button"); b.textContent = t; b.title = "Kutuya al";
+    b.onclick = () => { $("txt").value = t; drawPreview(); };
+    $("recent").appendChild(b);
+  }
+}
+function addRecent(t) { let l = store.get(RECENT_KEY, []).filter(x => x !== t); l.unshift(t); store.set(RECENT_KEY, l.slice(0, 8)); renderRecent(); }
+
+// ---------- Olaylar ----------
+function bind() {
+  $("tabs").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("active", x === b));
+    document.querySelectorAll("main > section").forEach(s => s.hidden = s.id !== "tab-" + b.dataset.tab);
+    if (b.dataset.tab === "text") drawPreview();
+    if (b.dataset.tab === "log") { const l = $("log"); l.scrollTop = l.scrollHeight; }
+  });
+  $("dirtyChip").onclick = () => document.querySelector('#tabs [data-tab="set"]').click();
+  $("btnUsb").onclick = () => connectUsb();
+  $("btnUsbOff").onclick = () => disconnectUsb(true);
+  $("btnScan").onclick = () => { S.devs.clear(); S.scanning = true; renderDevs(); send("SCAN", 6); render(); };
+  $("showAll").onchange = renderDevs;
+  $("btnBleOn").onclick = () => send("CONNECT");
+  $("btnBleOff").onclick = () => send("DISCONNECT");
+  $("btnForget").onclick = () => { if (confirm("Seçili panel unutulsun mu? Yeniden taramanız gerekir.")) send("FORGET"); };
+
+  $("txt").addEventListener("input", drawPreview);
+  $("txt").addEventListener("keydown", e => { if (e.key === "Enter") $("btnSend").click(); });
+  $("btnSend").onclick = () => {
+    const t = $("txt").value.trim();
+    if (!t) { toast("Metin boş"); return; }
+    if (!needPanel()) return;
+    send("TEXT", t); addRecent(t);
+  };
+  $("color").addEventListener("change", e => setCfg("color", hex6(e.target.value)));
+  $("bg").addEventListener("change", e => setCfg("bg", hex6(e.target.value)));
+  $("fx").onchange = e => setCfg("fx", e.target.value);
+  $("bgon").onchange = e => setCfg("bgon", e.target.checked ? 1 : 0);
+  $("anim").onchange = e => setCfg("anim", e.target.value);
+  $("spd").addEventListener("input", e => { $("spdV").textContent = e.target.value; S.cfg.spd = e.target.value; drawPreview(); });
+  $("spd").addEventListener("change", e => { S.cfg.spd = undefined; setCfg("spd", e.target.value); });
+  segBind("alignSeg", v => setCfg("align", v));
+  $("fit").onchange = e => setCfg("fit", e.target.checked ? 1 : 0);
+  $("vert").onchange = e => setCfg("vert", e.target.checked ? 1 : 0);
+  $("slot").onchange = e => { setCfg("slot", e.target.value); $("slotSel").value = e.target.value; };
+
+  $("bri").addEventListener("input", e => setBriLive(e.target.value));
+  $("btnOn").onclick = () => needPanel() && send("POWER", 1);
+  $("btnOff").onclick = () => needPanel() && send("POWER", 0);
+  segBind("orientSeg", v => setCfg("orient", v));
+  $("btnTime").onclick = () => { syncTime(); toast("Saat eşitlendi"); };
+  $("btnClock").onclick = () => { if (!needPanel()) return; syncTime(); send("CLOCK", $("clkStyle").value, $("clk24").checked ? 1 : 0, $("clkDate").checked ? 1 : 0); };
+  $("btnSlotShow").onclick = () => needPanel() && send("SLOT", $("slotSel").value);
+  $("btnSlotDel").onclick = () => { if (needPanel() && confirm(`Kayıt ${$("slotSel").value} silinsin mi?`)) send("DELSLOT", $("slotSel").value); };
+  $("btnScore").onclick = () => needPanel() && send("SCORE", Math.min(99, +$("sc1").value || 0), Math.min(99, +$("sc2").value || 0));
+  document.querySelectorAll("[data-timer]").forEach(b => b.onclick = () => needPanel() && send("TIMER", b.dataset.timer));
+  $("btnClear").onclick = () => { if (needPanel() && confirm("Paneldeki tüm içerik ve panel ayarları silinsin mi?")) send("CLEAR"); };
+
+  $("bootTxt").addEventListener("change", e => setCfg("boot", e.target.value));
+  $("bootsend").onchange = e => setCfg("bootsend", e.target.checked ? 1 : 0);
+  $("autoc").onchange = e => setCfg("auto", e.target.checked ? 1 : 0);
+  $("sid").addEventListener("change", e => { const v = Math.max(1, Math.min(247, +e.target.value || 26)); e.target.value = v; setCfg("sid", v); });
+  segBind("baudSeg", v => setCfg("baud", v));
+  $("btnSave").onclick = () => send("SAVE");
+  $("btnLoad").onclick = () => send("LOAD");
+  $("btnDefaults").onclick = () => { if (confirm("Ayarlar varsayılana dönsün mü? (Seçili panel korunur)")) send("DEFAULTS"); };
+  $("btnReboot").onclick = () => { if (confirm("Kart yeniden başlatılsın mı?")) send("REBOOT"); };
+  segBind("themeSeg", v => { look.theme = v; store.set(LOOK_KEY, look); applyLook(); drawPreview(); });
+  segBind("methodSeg", v => { look.method = v; store.set(LOOK_KEY, look); applyLook(); });
+
+  $("rawLog").onchange = e => document.querySelectorAll("#log .raw").forEach(r => r.hidden = !e.target.checked);
+  $("btnLogClr").onclick = () => { $("log").innerHTML = ""; };
+  $("btnRaw").onclick = () => { const h = $("rawHex").value.replace(/[^0-9a-fA-F]/g, ""); if (!h || h.length % 2) { toast("Geçersiz HEX"); return; } if (needPanel()) send("RAW", h); };
+  $("btnCmd").onclick = () => {
+    const v = $("rawCmd").value.trim(); if (!v) return;
+    const m = v.match(/^(\S+)\s*(.*)$/);
+    if (/^text$/i.test(m[1])) send("TEXT", m[2]); else send(...v.split(/\s+/));
+  };
+  $("rawCmd").addEventListener("keydown", e => { if (e.key === "Enter") $("btnCmd").click(); });
+  $("rawHex").addEventListener("keydown", e => { if (e.key === "Enter") $("btnRaw").click(); });
+
+  if ("serial" in navigator) {
+    navigator.serial.addEventListener("connect", () => setTimeout(autoConnect, 500));
+  }
+  if ("usb" in navigator) {
+    navigator.usb.addEventListener("connect", () => setTimeout(autoConnect, 500));
+    navigator.usb.addEventListener("disconnect", e => { if (S.link && S.link.dev === e.device) { S.link.open_ = false; onUsbClosed(); } });
+  }
+  matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", drawPreview);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) drawPreview(); });
+}
+
+// Durum yoklama
+setInterval(() => { if (S.link && !document.hidden) S.link.write("INFO\n"); }, 3000);
+
+// ---------- Başlat ----------
+buildStatic();
+applyLook();
+bind();
+renderRecent();
+if (!pickMethod()) $("noApi").hidden = false;
+render();
+autoConnect();
+</script>
+</body>
+</html>
