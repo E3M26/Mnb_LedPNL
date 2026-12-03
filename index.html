@@ -287,10 +287,10 @@
     <div class="card">
       <h2><svg class="ic"><use href="#i-clock"/></svg>Saat</h2>
       <div class="row"><button class="btn wide" id="btnTime">Saati telefondan eşitle</button></div>
-      <div class="field"><label for="clkStyle">Saat görünümü</label><select id="clkStyle"></select></div>
+      <div class="field"><label>Saat görünümü <span class="muted">· dokununca panelde gösterilir</span></label>
+        <div class="seg" id="clkSeg" style="flex-wrap:wrap"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button><button data-v="6">6</button><button data-v="7">7</button><button data-v="8">8</button></div></div>
       <label class="switch"><span>24 saat</span><input type="checkbox" id="clk24" checked></label>
       <label class="switch"><span>Tarihi göster</span><input type="checkbox" id="clkDate"></label>
-      <div class="row"><button class="btn primary wide" id="btnClock">Saati panelde göster</button></div>
     </div>
     <div class="card">
       <h2><svg class="ic"><use href="#i-slot"/></svg>Kayıt yerleri</h2>
@@ -317,31 +317,24 @@
     <div class="card">
       <h2>Skor tabelası</h2>
       <div class="row">
-        <input type="number" id="sc1" min="0" max="999" value="0" style="width:90px">
+        <button class="btn sm" data-sc="1-">−</button>
+        <input type="number" id="sc1" min="0" max="99" value="0" style="width:70px">
+        <button class="btn sm" data-sc="1+">+</button>
         <span class="muted">:</span>
-        <input type="number" id="sc2" min="0" max="999" value="0" style="width:90px">
-        <button class="btn" id="btnScore">Göster</button>
+        <button class="btn sm" data-sc="2-">−</button>
+        <input type="number" id="sc2" min="0" max="99" value="0" style="width:70px">
+        <button class="btn sm" data-sc="2+">+</button>
       </div>
+      <div class="row"><button class="btn primary wide" id="btnScore">Skoru göster</button></div>
+      <p class="muted small">16 px yükseklikli panelde 0–99 (iPixel uygulamasıyla aynı).</p>
       <h2 style="margin-top:14px">Kronometre</h2>
       <div class="row">
-        <button class="btn wide" data-timer="1">Başlat</button>
+        <button class="btn primary wide" data-timer="1">Başlat</button>
         <button class="btn wide" data-timer="2">Duraklat</button>
-        <button class="btn wide" data-timer="0">Durdur</button>
+        <button class="btn wide" data-timer="3">Devam</button>
+        <button class="btn wide" data-timer="0">Sıfırla</button>
       </div>
-    </div>
-    <div class="card">
-      <h2><svg class="ic"><use href="#i-clock"/></svg>Geri sayım</h2>
-      <div class="row">
-        <input type="number" id="cdMin" min="0" max="99" value="5" style="width:80px"><span class="muted">dk</span>
-        <input type="number" id="cdSec" min="0" max="59" value="0" style="width:80px"><span class="muted">sn</span>
-      </div>
-      <div class="row">
-        <button class="btn primary wide" data-cd="1">Başlat</button>
-        <button class="btn wide" data-cd="2">Duraklat</button>
-        <button class="btn wide" data-cd="3">Devam</button>
-        <button class="btn wide" data-cd="0">Sıfırla</button>
-      </div>
-      <div class="row"><button class="btn wide" id="btnExit">Moddan çık (metne dön)</button></div>
+      <div class="row"><button class="btn wide" id="btnBackText">Metne dön (kayıt yerini göster)</button></div>
     </div>
     <div class="card">
       <h2><svg class="ic"><use href="#i-trash"/></svg>Paneli sıfırla</h2>
@@ -779,7 +772,7 @@ function buildStatic() {
   fillSelect("anim", ANIMS);
   fillSelect("slot", Array.from({ length: 10 }, (_, i) => `Kayıt ${i + 1}`), 1);
   fillSelect("slotSel", Array.from({ length: 10 }, (_, i) => `Kayıt ${i + 1}`), 1);
-  fillSelect("clkStyle", Array.from({ length: 8 }, (_, i) => `Görünüm ${i + 1}`), 1);
+
   $("gradRow").innerHTML = "";
   GRAD_NAMES.forEach((n, i) => {
     const b = document.createElement("button"); b.className = "sw"; b.title = n; b.dataset.g = i;
@@ -1018,12 +1011,20 @@ function bind() {
   $("btnOff").onclick = () => needPanel() && send("POWER", 0);
   $("flip").onchange = e => setCfg("flip", e.target.checked ? 1 : 0);
   $("btnTime").onclick = () => { syncTime(); toast("Saat eşitlendi"); };
-  $("btnClock").onclick = () => { if (!needPanel()) return; syncTime(); send("CLOCK", $("clkStyle").value, $("clk24").checked ? 1 : 0, $("clkDate").checked ? 1 : 0); };
+  // Saat: uygulamadaki gibi stile dokununca hemen gönder (saat bağlanınca zaten eşitlendi)
+  let clkStyle = 1;
+  const sendClock = () => { if (needPanel()) { segSet("clkSeg", clkStyle); send("CLOCK", clkStyle, $("clk24").checked ? 1 : 0, $("clkDate").checked ? 1 : 0); } };
+  segBind("clkSeg", v => { clkStyle = +v; sendClock(); });
+  $("clk24").onchange = sendClock; $("clkDate").onchange = sendClock;
+  document.querySelectorAll("[data-sc]").forEach(b => b.onclick = () => {
+    const el = $("sc" + b.dataset.sc[0]);
+    el.value = Math.max(0, Math.min(99, (+el.value || 0) + (b.dataset.sc[1] === "+" ? 1 : -1)));
+    $("btnScore").click();
+  });
+  $("btnBackText").onclick = () => needPanel() && send("SLOT", S.cfg.slot || 1);
   $("btnSlotShow").onclick = () => needPanel() && send("SLOT", $("slotSel").value);
   $("btnSlotDel").onclick = () => { if (needPanel() && confirm(`Kayıt ${$("slotSel").value} silinsin mi?`)) send("DELSLOT", $("slotSel").value); };
-  $("btnScore").onclick = () => needPanel() && send("SCORE", Math.min(999, +$("sc1").value || 0), Math.min(999, +$("sc2").value || 0));
-  document.querySelectorAll("[data-cd]").forEach(b => b.onclick = () => needPanel() && send("COUNTDOWN", b.dataset.cd, Math.min(99, +$("cdMin").value || 0), Math.min(59, +$("cdSec").value || 0)));
-  $("btnExit").onclick = () => needPanel() && send("EXIT");
+  $("btnScore").onclick = () => needPanel() && send("SCORE", Math.min(99, +$("sc1").value || 0), Math.min(99, +$("sc2").value || 0));
   $("btnSlotDelAll").onclick = () => { if (needPanel() && confirm("1–10 arası tüm kayıt yerleri silinsin mi?")) send("DELSLOT", 1, 2, 3, 4, 5, 6, 7, 8, 9, 10); };
   const pwdOk = () => { const p = $("pwd").value.trim(); if (!/^\d{6}$/.test(p)) { toast("Şifre 6 rakam olmalı"); return null; } return p; };
   $("btnPwdSet").onclick = () => { const p = pwdOk(); if (p && needPanel() && confirm(`Panele ${p} şifresi koyulsun mu? Unutursanız iPixel uygulaması bağlanamaz.`)) send("PWD", 1, p); };
