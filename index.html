@@ -132,6 +132,13 @@
            border-radius: 10px; font-size: 14px; z-index: 20; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: calc(100% - 32px); }
   .toast.show { opacity: 1; }
   .locked { opacity: .5; pointer-events: none; }
+  .seg.wrap { flex-wrap: wrap; }
+  .bigval { font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 92px; color: var(--accent); }
+  .quick { display: flex; gap: 6px; flex-wrap: wrap; }
+  .quick .btn { flex: 1; min-width: 52px; padding: 0 8px; }
+  .fwprog { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+  .fwbar { height: 10px; border-radius: 99px; background: var(--card2); border: 1px solid var(--line); overflow: hidden; }
+  .fwbar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
 
   @media (max-width: 760px) {
     nav.tabs { position: fixed; bottom: 0; left: 0; right: 0; z-index: 6; background: var(--card); border-top: 1px solid var(--line);
@@ -162,7 +169,9 @@
   <symbol id="i-slot" viewBox="0 0 24 24"><rect x="2.5" y="3" width="8" height="8" rx="2"/><rect x="13.5" y="3" width="8" height="8" rx="2"/><rect x="2.5" y="13" width="8" height="8" rx="2"/><rect style="fill:var(--ic-acc)" x="13.5" y="13" width="8" height="8" rx="2"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14l-1.2 13a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"/><rect style="fill:var(--ic-acc)" x="3" y="3.6" width="18" height="2.4" rx="1.2"/><rect style="fill:var(--ic-acc)" x="9" y="1.6" width="6" height="2.6" rx="1"/></symbol>
   <symbol id="i-chip" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2.2"/><g style="fill:var(--ic-acc)"><rect x="2.5" y="8.2" width="3.2" height="1.8" rx=".9"/><rect x="18.3" y="8.2" width="3.2" height="1.8" rx=".9"/><rect x="2.5" y="14" width="3.2" height="1.8" rx=".9"/><rect x="18.3" y="14" width="3.2" height="1.8" rx=".9"/><rect x="8.2" y="2.5" width="1.8" height="3.2" rx=".9"/><rect x="14" y="2.5" width="1.8" height="3.2" rx=".9"/><rect x="8.2" y="18.3" width="1.8" height="3.2" rx=".9"/><rect x="14" y="18.3" width="1.8" height="3.2" rx=".9"/></g></symbol>
-  <symbol id="i-cable" viewBox="0 0 24 24"><rect x="3" y="2" width="8" height="9" rx="1.8"/><path style="fill:none;stroke:var(--ic-acc);stroke-width:2.4;stroke-linecap:round" d="M7 11v4a5 5 0 0 0 10 0V9"/><rect x="13" y="2" width="8" height="7" rx="1.8"/></symbol>
+  <symbol id="i-gauge" viewBox="0 0 24 24"><rect x="1.5" y="7" width="21" height="10" rx="2.4"/><rect style="fill:var(--ic-acc)" x="3.6" y="9.1" width="10.4" height="5.8" rx="1.2"/><rect style="fill:var(--card)" x="15.6" y="9.1" width="4.8" height="5.8" rx="1.2"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M3 15.5h4v3h10v-3h4v4.2a1.8 1.8 0 0 1-1.8 1.8H4.8A1.8 1.8 0 0 1 3 19.7z"/><path style="fill:var(--ic-acc)" d="M12 2.5l6 6.5h-4v6.5h-4V9H6z"/></symbol>
+  <symbol id="i-cable"viewBox="0 0 24 24"><rect x="3" y="2" width="8" height="9" rx="1.8"/><path style="fill:none;stroke:var(--ic-acc);stroke-width:2.4;stroke-linecap:round" d="M7 11v4a5 5 0 0 0 10 0V9"/><rect x="13" y="2" width="8" height="7" rx="1.8"/></symbol>
 </svg>
 
 <header>
@@ -176,6 +185,7 @@
 <nav class="tabs" id="tabs">
   <button data-tab="conn" class="active"><svg class="ic"><use href="#i-link"/></svg>Bağlantı</button>
   <button data-tab="text"><svg class="ic"><use href="#i-text"/></svg>Metin</button>
+  <button data-tab="gfx"><svg class="ic"><use href="#i-gauge"/></svg>Grafik</button>
   <button data-tab="ctrl"><svg class="ic"><use href="#i-sliders"/></svg>Kontrol</button>
   <button data-tab="set"><svg class="ic"><use href="#i-gear"/></svg>Ayarlar</button>
   <button data-tab="log"><svg class="ic"><use href="#i-list"/></svg>Kayıt</button>
@@ -268,6 +278,51 @@
   <p class="note" style="margin-top:14px">Önizleme yaklaşık bir görünümdür; hız ve efektler panelde farklı görünebilir. Bu ayarlar karta anında uygulanır, kalıcı olması için <b>Ayarlar → Kalıcı kaydet</b>.</p>
 </section>
 
+<!-- ========== GRAFİK ========== -->
+<section id="tab-gfx" hidden>
+  <div class="grid" style="grid-template-columns:1fr">
+    <div class="card">
+      <h2><svg class="ic"><use href="#i-gauge"/></svg>Değer göstergesi<span class="sp"></span><span class="chip" id="gfxChip">Panelde değil</span></h2>
+      <div class="preview"><canvas id="gpv" width="640" height="160"></canvas></div>
+      <div class="row" style="margin-top:12px;flex-wrap:nowrap">
+        <span class="bigval" id="gvalV">0%</span>
+        <input type="range" id="gval" min="0" max="100" value="0" style="flex:1">
+      </div>
+      <div class="quick" style="margin-top:8px">
+        <button class="btn sm" data-gq="0">0</button><button class="btn sm" data-gq="25">25</button><button class="btn sm" data-gq="50">50</button>
+        <button class="btn sm" data-gq="75">75</button><button class="btn sm" data-gq="100">100</button>
+      </div>
+      <div class="row"><button class="btn primary wide" id="btnBar"><svg class="ic"><use href="#i-send"/></svg>Panelde göster</button></div>
+      <div class="row">
+        <button class="btn wide" id="btnBarDemo">Test: ileri-geri</button>
+        <button class="btn wide" id="btnBackText">Metne dön</button>
+      </div>
+      <p class="muted small">Değer kaydırılırken panel canlı güncellenir (saniyede ~6 kare). 2. aşamada değer PLC'den (RS485 Modbus) gelecek; kart komutu: <code>BAR&lt;TAB&gt;0-100</code>.</p>
+    </div>
+  </div>
+  <div class="grid" style="margin-top:14px">
+    <div class="card">
+      <h2>Biçim</h2>
+      <div class="field"><label>Gösterge</label>
+        <div class="seg wrap" id="gstyleSeg"><button data-v="0">Çubuk</button><button data-v="1">Segment</button><button data-v="2">Kaydırıcı</button></div></div>
+      <div class="field"><label>Yüzde yazısı</label>
+        <div class="seg wrap" id="gtextSeg"><button data-v="0">Yok</button><button data-v="1">Sağda</button><button data-v="2">Ortada</button></div></div>
+      <label class="switch"><span>Çerçeve</span><input type="checkbox" id="gframe"></label>
+    </div>
+    <div class="card">
+      <h2>Renk</h2>
+      <div class="field"><label>Renk seçimi</label>
+        <div class="seg wrap" id="gzoneSeg"><button data-v="0">Tek renk</button><button data-v="1">Eşik</button><button data-v="2">Ters eşik</button><button data-v="3">Skala</button></div></div>
+      <p class="muted small" id="gzoneHelp" style="margin:6px 0 0"></p>
+      <div class="field" id="gcolField"><label>Çubuk rengi</label>
+        <div class="row"><input type="color" id="gcol" value="#00c800"><div class="sw-list" id="gcolPresets"></div></div></div>
+      <div class="field"><label>Boş kısım</label>
+        <div class="row"><input type="color" id="gbg" value="#101010"><div class="sw-list" id="gbgPresets"></div></div></div>
+    </div>
+  </div>
+  <p class="note" style="margin-top:14px">Grafik panelde canlı görüntüdür, kayıt yerine yazılmaz. Panel kapanıp açılırsa veya <b>Metne dön</b> denirse kayıtlı metin görünür. Biçim ve renkler kalıcı olması için <b>Ayarlar → Kalıcı kaydet</b>.</p>
+</section>
+
 <!-- ========== KONTROL ========== -->
 <section id="tab-ctrl" hidden>
   <div class="grid">
@@ -315,28 +370,6 @@
       </div>
     </div>
     <div class="card">
-      <h2>Skor tabelası</h2>
-      <div class="row">
-        <button class="btn sm" data-sc="1-">−</button>
-        <input type="number" id="sc1" min="0" max="99" value="0" style="width:70px">
-        <button class="btn sm" data-sc="1+">+</button>
-        <span class="muted">:</span>
-        <button class="btn sm" data-sc="2-">−</button>
-        <input type="number" id="sc2" min="0" max="99" value="0" style="width:70px">
-        <button class="btn sm" data-sc="2+">+</button>
-      </div>
-      <div class="row"><button class="btn primary wide" id="btnScore">Skoru göster</button></div>
-      <p class="muted small">16 px yükseklikli panelde 0–99 (iPixel uygulamasıyla aynı).</p>
-      <h2 style="margin-top:14px">Kronometre</h2>
-      <div class="row">
-        <button class="btn primary wide" data-timer="1">Başlat</button>
-        <button class="btn wide" data-timer="2">Duraklat</button>
-        <button class="btn wide" data-timer="3">Devam</button>
-        <button class="btn wide" data-timer="0">Sıfırla</button>
-      </div>
-      <div class="row"><button class="btn wide" id="btnBackText">Metne dön (kayıt yerini göster)</button></div>
-    </div>
-    <div class="card">
       <h2><svg class="ic"><use href="#i-trash"/></svg>Paneli sıfırla</h2>
       <p class="muted small" style="margin-top:0">Paneldeki tüm kayıtlı içerik ve panel ayarları silinir.</p>
       <button class="btn danger" id="btnClear">Paneli sıfırla</button>
@@ -368,7 +401,7 @@
       <div class="field"><label>Baud hızı</label>
         <div class="seg" id="baudSeg"><button data-v="1">9600</button><button data-v="2">115200</button></div></div>
     </div>
-    <div class="card">
+    <div class="card nolock">
       <h2>Görünüm</h2>
       <div class="field"><label>Tema</label>
         <div class="seg" id="themeSeg"><button data-v="auto">Otomatik</button><button data-v="light">Açık</button><button data-v="dark">Koyu</button></div></div>
@@ -386,6 +419,23 @@
         <span>BLE MTU</span><span id="kvMtu">-</span>
       </div>
       <div class="row" style="margin-top:12px"><button class="btn" id="btnReboot">Kartı yeniden başlat</button></div>
+    </div>
+    <div class="card nolock" id="fwCard">
+      <h2><svg class="ic"><use href="#i-upload"/></svg>Firmware</h2>
+      <div class="kv">
+        <span>Kartta</span><span id="fwHave">-</span>
+        <span>Sayfada</span><span id="fwPkg">-</span>
+      </div>
+      <div id="fwNoSerial" class="warnbox" style="margin-top:10px" hidden>Firmware yükleme Web Serial ister: bilgisayarda Chrome veya Edge ile açın. Telefondan yüklenemez.</div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn primary wide" id="btnFwPkg">Kartı güncelle</button>
+        <button class="btn wide" id="btnFwFile">Dosyadan…</button>
+      </div>
+      <div class="row"><button class="btn wide" id="btnFwInstall"><svg class="ic"><use href="#i-chip"/></svg>Boş karta kur…</button></div>
+      <div class="row"><button class="btn danger wide" id="btnFwManual" hidden>Portu elle seç ve devam et</button></div>
+      <input type="file" id="fwFile" accept=".bin,application/octet-stream" hidden>
+      <div id="fwProg" class="fwprog" hidden><div class="fwbar"><i></i></div><span id="fwProgTxt" class="muted small"></span></div>
+      <p class="muted small"><b>Kartı güncelle:</b> yalnız uygulama yazılır, ayarlar ve panel seçimi korunur. <b>Boş karta kur:</b> herhangi bir ESP32-S3 (4 MB ve üzeri flash) silinir, bootloader, bölüm tablosu ve iPixel Panel yazılır. Yükleme bitene kadar USB kablosunu çıkarmayın.</p>
     </div>
   </div>
 </section>
@@ -463,7 +513,8 @@ const S = {
   devs: new Map(), scanning: false,
 };
 const BLE_TXT = ["Panel seçilmedi", "Bağlı değil", "Bağlanıyor…", "Bağlı"];
-const PERSIST_KEYS = ["bri", "spd", "anim", "vert", "fit", "color", "grad", "bgon", "bg", "slot", "flip", "auto", "bootsend", "sid", "baud", "halign", "valign", "boot"];
+const PERSIST_KEYS = ["bri", "spd", "anim", "vert", "fit", "color", "grad", "bgon", "bg", "slot", "flip", "auto", "bootsend", "sid", "baud", "halign", "valign", "boot",
+  "gstyle", "gtext", "gzone", "gframe", "gcol", "gbg"];
 
 // ---------- USB taşıyıcıları ----------
 class LineReader {
@@ -604,7 +655,7 @@ function setUsb(cls, txt) { $("usbDot").className = "dot " + cls; $("usbTxt").te
 
 // İzin verilmiş kartı kendiliğinden bul (onay gerekmez)
 async function autoConnect() {
-  if (S.link || store.get("ipixel.hold", false)) return;
+  if (S.link || fw.busy || store.get("ipixel.hold", false)) return;
   const m = pickMethod();
   try {
     if (m === "serial") {
@@ -641,14 +692,16 @@ const CMD_NAME = { HELLO: "Tanışma", INFO: "Durum", GET: "Ayarları oku", SET:
   DEFAULTS: "Varsayılanlar", SCAN: "Tarama", PANEL: "Panel seçimi", FORGET: "Paneli unut", CONNECT: "Panele bağlan",
   DISCONNECT: "Panel bağlantısını kes", TEXT: "Metin", BRI: "Parlaklık", POWER: "Güç", ORIENT: "Yön", CLEAR: "Panel sıfırlama",
   SLOT: "Kayıt yeri göster", DELSLOT: "Kayıt yeri sil", TIME: "Saat", CLOCK: "Saat görünümü", FUN: "Eğlence modu",
-  PIXEL: "Piksel", TIMER: "Kronometre", SCORE: "Skor", COUNTDOWN: "Geri sayım", EXIT: "Moddan çık", PWD: "Panel şifresi", PWDCHK: "Şifre doğrulama", FLIP: "Baş aşağı", RAW: "Ham bayt", REBOOT: "Yeniden başlat", BOOTLOADER: "Yükleme modu" };
+  PIXEL: "Piksel", BAR: "Grafik", EXIT: "Moddan çık", PWD: "Panel şifresi", PWDCHK: "Şifre doğrulama", FLIP: "Baş aşağı", RAW: "Ham bayt", REBOOT: "Yeniden başlat", BOOTLOADER: "Yükleme modu" };
 const ERR_TR = { "panel bagli degil": "Panel bağlı değil", "bilinmeyen komut": "Bilinmeyen komut", "gecersiz hex": "Geçersiz HEX",
   "gecersiz MAC": "Geçersiz MAC", "tarama suruyor": "Tarama sürüyor", "baglanti deneniyor": "Bağlantı deneniyor",
   "baglanamadi": "Panele bağlanılamadı", "panel secilmedi": "Panel seçilmedi", "gonderilemedi": "Gönderilemedi", "kayit hatasi": "Kayıt hatası",
   "baslatilamadi": "Başlatılamadı", "sifre 6 rakam olmali": "Şifre 6 rakam olmalı", "kayit yeri yok": "Kayıt yeri seçilmedi" };
 const SET_NAME = { bri: "Parlaklık", spd: "Hız", anim: "Animasyon", vert: "Dikey yazı", fit: "Kaydırma", color: "Renk", grad: "Renk modu",
   bgon: "Arka plan", bg: "Arka plan rengi", slot: "Kayıt yeri", flip: "Baş aşağı", auto: "Otomatik bağlanma", bootsend: "Açılış metni gönderimi",
-  boot: "Açılış metni", sid: "Slave adresi", baud: "Baud", halign: "Yatay hiza", valign: "Dikey hiza" };
+  boot: "Açılış metni", sid: "Slave adresi", baud: "Baud", halign: "Yatay hiza", valign: "Dikey hiza",
+  gstyle: "Gösterge", gtext: "Yüzde yazısı", gzone: "Grafik rengi", gframe: "Çerçeve", gcol: "Çubuk rengi", gbg: "Boş kısım rengi", gval: "Grafik değeri" };
+const GSTYLES = ["Çubuk", "Segment", "Kaydırıcı"], GTEXTS = ["Yok", "Sağda", "Ortada"], GZONES = ["Tek renk", "Eşik", "Ters eşik", "Skala"];
 
 function describeOut(p) {
   const c = String(p[0]).toUpperCase();
@@ -656,8 +709,9 @@ function describeOut(p) {
     const k = p[1], v = String(p[2]);
     const val = k === "anim" ? ANIMS[+v] : k === "grad" ? GRAD_NAMES[+v] : k === "halign" ? ["Sol", "Orta", "Sağ"][+v] : k === "valign" ? { 3: "Üst", 4: "Orta", 5: "Alt" }[v]
       : k === "baud" ? (v === "2" ? "115200" : "9600") : k === "slot" ? `Kayıt ${v}`
-      : ["vert", "fit", "bgon", "auto", "bootsend", "flip"].includes(k) ? (v === "1" ? "açık" : "kapalı")
-      : ["color", "bg"].includes(k) ? "#" + v : v;
+      : k === "gstyle" ? GSTYLES[+v] : k === "gtext" ? GTEXTS[+v] : k === "gzone" ? GZONES[+v]
+      : ["vert", "fit", "bgon", "auto", "bootsend", "flip", "gframe"].includes(k) ? (v === "1" ? "açık" : "kapalı")
+      : ["color", "bg", "gcol", "gbg"].includes(k) ? "#" + v : v;
     return `${SET_NAME[k] || k} → ${val ?? v}`;
   }
   if (c === "TEXT") return `Metin gönder: “${p[1]}”`;
@@ -680,6 +734,7 @@ function handleLine(line) {
       const cfg = {};
       for (const kv of a.slice(1)) { const i = kv.indexOf("="); if (i > 0) cfg[kv.slice(0, i)] = kv.slice(i + 1); }
       S.cfg = cfg; S.saved = { ...cfg };
+      if (cfg.gval !== undefined && !bar.demo && !bar.busy) setGval(cfg.gval);
       logLine("in", "Ayarlar karttan okundu", line);
       break;
     }
@@ -698,9 +753,10 @@ function handleLine(line) {
     }
     case "PANELINFO": S.info.w = +a[2]; S.info.h = +a[3]; S.info.pwd = a[4] === "1"; logLine("in", `Panel boyutu ${a[2]}×${a[3]} (tip ${a[1]})` + (S.info.pwd ? ", şifreli" : ""), line); break;
     case "VER": S.info.pver = a[1]; logLine("in", `Panel yazılımı MCU ${a[1]}, Wi-Fi ${a[2]}`, line); break;
-    case "TX": logLine("tx", `Panele ${a[1]} bayt gönderildi`, line); return;
-    case "NTF": logLine("tx", "Panel bildirimi", line); return;
-    case "ACK": logLine("ok", a[1] === "3" ? "Panel onayladı (tamamlandı)" : `Panel onayladı (${a[1]})`, line); return;
+    // Grafik canlı güncellenirken her kare için gelen satırlar kaydı doldurmasın
+    case "TX": if (!bar.quiet()) logLine("tx", `Panele ${a[1]} bayt gönderildi`, line); return;
+    case "NTF": if (!bar.quiet()) logLine("tx", "Panel bildirimi", line); return;
+    case "ACK": if (!bar.quiet()) logLine("ok", a[1] === "3" ? "Panel onayladı (tamamlandı)" : `Panel onayladı (${a[1]})`, line); return;
     case "LOG": logLine("in", a.slice(1).join(" "), line); return;
     case "OK": onOk(a); break;
     case "ERR": {
@@ -708,6 +764,7 @@ function handleLine(line) {
       logLine("err", `${CMD_NAME[a[1]] || a[1]}: ${msg}`, line);
       toast(msg);
       if (a[1] === "SCAN") { S.scanning = false; }
+      if (a[1] === "BAR") barDone();
       break;
     }
     default: logLine("in", line, line); return;
@@ -718,6 +775,13 @@ function handleLine(line) {
 function onOk(a) {
   const c = a[1];
   if (c === "SET") { logLine("ok", `${SET_NAME[a[2]] || a[2]} uygulandı`, a.join("\t")); return; }
+  if (c === "BAR") {
+    bar.live = true; S.cfg.gval = a[2];
+    if (!bar.quiet()) logLine("ok", `Grafik panelde: %${a[2]}` + (a[3] === "-" ? " (panel onayı gelmedi)" : ""), a.join("\t"));
+    barDone(); renderGfxUi();
+    return;
+  }
+  if (c === "SLOT" || c === "TEXT" || c === "CLOCK") { bar.live = false; renderGfxUi(); }
   if (c === "SAVE") { S.saved = { ...S.cfg }; toast("Ayarlar kalıcı kaydedildi"); }
   if (c === "SCAN") { S.scanning = false; toast(`Tarama bitti: ${a[2]} cihaz`); }
   if (c === "TEXT") {
@@ -766,6 +830,8 @@ const GRADIENTS = ["efea3a,efea3a,efea3a,efea3a,ece93a,dfe437,cfde32,bdd72d,a9cf
 const GRAD_NAMES = ["Tek renk", ...GRADIENTS.map((_, i) => `Gradyan ${i + 1}`)];
 const PRESETS = [["Beyaz", "#ffffff"], ["Kırmızı", "#ff0000"], ["Yeşil", "#00ff00"], ["Mavi", "#0050ff"], ["Sarı", "#ffc800"], ["Turuncu", "#ff6a00"], ["Mor", "#b000ff"], ["Camgöbeği", "#00e0ff"]];
 const BG_PRESETS = [["Koyu kırmızı", "#800000"], ["Koyu yeşil", "#004000"], ["Koyu mavi", "#000060"], ["Sarı", "#806000"]];
+const GCOL_PRESETS = [["Yeşil", "#00c800"], ["Kırmızı", "#ff0000"], ["Mavi", "#0050ff"], ["Sarı", "#ffb400"], ["Turuncu", "#ff6a00"], ["Camgöbeği", "#00e0ff"], ["Beyaz", "#ffffff"]];
+const GBG_PRESETS = [["Kapalı (siyah)", "#000000"], ["Sönük gri", "#101010"], ["Koyu mavi", "#000028"], ["Koyu yeşil", "#001400"], ["Koyu kırmızı", "#200000"]];
 
 function fillSelect(id, items, from = 0) { $(id).innerHTML = items.map((t, i) => `<option value="${i + from}">${t}</option>`).join(""); }
 function buildStatic() {
@@ -790,7 +856,10 @@ function buildStatic() {
   };
   sw(PRESETS, "colorPresets", c => setCfg("color", hex6(c)));
   sw(BG_PRESETS, "bgPresets", c => setCfg("bg", hex6(c)));
+  sw(GCOL_PRESETS, "gcolPresets", c => gfxSet("gcol", hex6(c)));
+  sw(GBG_PRESETS, "gbgPresets", c => gfxSet("gbg", hex6(c)));
   $("colorPresets").prepend($("color")); $("bgPresets").prepend($("bg"));   // seçici hazır renklerle aynı satırda kaydırılsın
+  $("gcolPresets").prepend($("gcol")); $("gbgPresets").prepend($("gbg"));
   $("accentRow").innerHTML = "";
   COLORS.forEach(([n, l, d], i) => {
     const b = document.createElement("button"); b.className = "sw"; b.title = n; b.style.background = `linear-gradient(135deg, ${l} 50%, ${d} 50%)`;
@@ -858,8 +927,10 @@ function render() {
   if (document.activeElement !== $("bootTxt")) $("bootTxt").value = c.boot ?? "";
   $("bootsend").checked = c.bootsend === "1"; $("autoc").checked = c.auto === "1";
   if (document.activeElement !== $("sid")) $("sid").value = c.sid ?? "";
-  document.querySelectorAll("#tab-text .card, #tab-ctrl .card, #tab-set .card:not(:nth-child(3))").forEach(el => el.classList.toggle("locked", !on));
+  document.querySelectorAll("#tab-text .card, #tab-gfx .card, #tab-ctrl .card, #tab-set .card:not(.nolock)").forEach(el => el.classList.toggle("locked", !on));
   $("btnSave").disabled = !isDirty();
+  renderGfxUi();
+  renderFw();
   drawPreview();
 }
 const fmtUp = s => s >= 3600 ? `${Math.floor(s / 3600)} sa ${Math.floor(s % 3600 / 60)} dk` : s >= 60 ? `${Math.floor(s / 60)} dk ${s % 60} sn` : `${s} sn`;
@@ -956,6 +1027,321 @@ function drawPreview() {
   frame(performance.now());
 }
 
+// ---------- Grafik (kartın grafik.h çizimiyle aynı; ikisi birlikte değişmeli) ----------
+const G_GREEN = 0x00C800, G_YELLOW = 0xFFB400, G_RED = 0xFF0000;
+function gLerp(a, b, t, n) {
+  const ch = s => ((a >> s) & 255) + Math.trunc((((b >> s) & 255) - ((a >> s) & 255)) * t / n);
+  return (ch(16) << 16) | (ch(8) << 8) | ch(0);
+}
+function gScale(p) { p = Math.max(0, Math.min(100, p)); return p <= 50 ? gLerp(G_GREEN, G_YELLOW, p, 50) : gLerp(G_YELLOW, G_RED, p - 50, 50); }
+function gValueColor(g, v) {
+  if (g.zone === 1) return v < 60 ? G_GREEN : v < 85 ? G_YELLOW : G_RED;
+  if (g.zone === 2) return v < 20 ? G_RED : v < 40 ? G_YELLOW : G_GREEN;
+  return g.col;
+}
+function gInk(ch) { const f = PANEL_FONT[ch]; if (!f) return 0; let m = 0; for (let y = 1; y <= 16; y++) m |= f[y]; let w = 0; while (m) { w++; m >>= 1; } return w; }
+function gTextWidth(s) { let w = 0; for (const ch of s) if (PANEL_FONT[ch]) w += gInk(ch) + 1; return w > 0 ? w - 1 : 0; }
+function renderGfx(W, H, v, g) {
+  const px = new Uint32Array(W * H);
+  const set = (x, y, c) => { if (x >= 0 && y >= 0 && x < W && y < H) px[y * W + x] = c; };
+  v = Math.max(0, Math.min(100, Math.round(v)));
+  const txt = v + "%";
+  const textArea = gTextWidth("100%") + 2;
+  let x0 = 0, x1 = W - 1, y0 = 0, y1 = H - 1;
+  if (g.text === 1) x1 = W - 1 - textArea;
+  const vc = gValueColor(g, v), bg = g.bg;
+  if (g.frame) {
+    const fc = g.zone === 3 ? 0x808080 : vc;
+    for (let x = x0; x <= x1; x++) { set(x, y0, fc); set(x, y1, fc); }
+    for (let y = y0; y <= y1; y++) { set(x0, y, fc); set(x1, y, fc); }
+    x0 += 2; x1 -= 2; y0 += 2; y1 -= 2;
+  }
+  const iw = x1 - x0 + 1, ih = y1 - y0 + 1;
+  if (iw >= 3 && ih >= 1) {
+    const colAt = x => g.zone === 3 ? gScale(Math.trunc((x - x0) * 100 / (iw > 1 ? iw - 1 : 1))) : vc;
+    if (g.style === 1) {
+      const segW = Math.floor((iw - 9) / 10), extra = (iw - 9) % 10, lit = Math.floor((v + 5) / 10);
+      let x = x0;
+      for (let s = 0; s < 10; s++) {
+        const w = segW + (s < extra ? 1 : 0);
+        const k = s < lit ? (g.zone === 3 ? gScale(Math.trunc(s * 100 / 9)) : vc) : bg;
+        for (let i = 0; i < w; i++) for (let y = y0; y <= y1; y++) set(x + i, y, k);
+        x += w + 1;
+      }
+    } else if (g.style === 2) {
+      const kw = 3, pos = x0 + Math.floor(v * (iw - kw) / 100), my = y0 + Math.floor(ih / 2) - 1;
+      for (let x = x0; x <= x1; x++) { const k = x < pos ? colAt(x) : bg; set(x, my, k); set(x, my + 1, k); }
+      const kc = g.zone === 3 ? gScale(v) : vc;
+      for (let j = 0; j < ih; j++) for (let i = 0; i < kw; i++) set(pos + i, y0 + j, kc);
+    } else {
+      const fill = Math.floor((v * iw + 50) / 100);
+      for (let x = x0; x <= x1; x++) { const k = x - x0 < fill ? colAt(x) : bg; for (let y = y0; y <= y1; y++) set(x, y, k); }
+    }
+  }
+  const text = (x, ty, overlay) => {
+    for (const ch of txt) {
+      const f = PANEL_FONT[ch]; if (!f) continue;
+      const gw = gInk(ch);
+      for (let y = 0; y < 16; y++) for (let i = 0; i < gw; i++) if ((f[1 + y] >> i) & 1) {
+        let k = 0xFFFFFF;
+        if (overlay) {
+          const xx = x + i, yy = ty + y;
+          const u = xx >= 0 && yy >= 0 && xx < W && yy < H ? px[yy * W + xx] : 0;
+          k = ((u >> 16) & 255) * 3 + ((u >> 8) & 255) * 6 + (u & 255) > 1000 ? 0x000000 : 0xFFFFFF;
+        }
+        set(x + i, ty + y, k);
+      }
+      x += gw + 1;
+    }
+  };
+  const ty = Math.trunc((H - 16) / 2);
+  if (g.text === 1) text(W - gTextWidth(txt), ty, false);
+  else if (g.text === 2) text(Math.trunc((W - gTextWidth(txt)) / 2), ty, true);
+  return px;
+}
+function gfxStyle() {
+  const c = S.cfg, n = (k, d) => c[k] === undefined ? d : +c[k];
+  return { style: n("gstyle", 0), text: n("gtext", 2), zone: n("gzone", 0), frame: n("gframe", 1),
+           col: parseInt(c.gcol || "00C800", 16), bg: parseInt(c.gbg || "101010", 16) };
+}
+function drawGfx() {
+  const cv = $("gpv"); if (!cv || $("tab-gfx").hidden) return;
+  const W = S.info.w || 64, H = S.info.h || 16, px = Math.floor(640 / W);
+  if (cv.width !== W * px || cv.height !== H * px) { cv.width = W * px; cv.height = H * px; }
+  const ctx = cv.getContext("2d"), css = getComputedStyle(document.documentElement);
+  const off = css.getPropertyValue("--led-off").trim() || "#222";
+  ctx.fillStyle = css.getPropertyValue("--panel-bg").trim() || "#000";
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  const img = renderGfx(W, H, +$("gval").value, gfxStyle());
+  const r = px * 0.38;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const c = img[y * W + x];
+    ctx.fillStyle = c ? "#" + c.toString(16).padStart(6, "0") : off;
+    ctx.beginPath(); ctx.arc(x * px + px / 2, y * px + px / 2, r, 0, Math.PI * 2); ctx.fill();
+  }
+}
+// Canlı gönderim: kart bir kareyi bitirmeden (OK BAR) yenisi gönderilmez; arada gelen son değer bekletilir
+const bar = { busy: false, pending: null, t: 0, live: false, demo: 0, quiet() { return !!this.demo; } };
+function queueBar(v) {
+  if (!S.link || S.ble.state !== 3) return;
+  if (bar.busy) { bar.pending = v; return; }
+  bar.busy = true;
+  clearTimeout(bar.t); bar.t = setTimeout(barDone, 2500);
+  if (bar.demo) S.link.write(`BAR\t${v}\n`); else send("BAR", v);
+}
+function barDone() {
+  bar.busy = false; clearTimeout(bar.t);
+  if (bar.pending !== null) { const p = bar.pending; bar.pending = null; queueBar(p); }
+}
+function setGval(v, push) {
+  v = Math.max(0, Math.min(100, Math.round(+v || 0)));
+  $("gval").value = v; $("gvalV").textContent = v + "%";
+  drawGfx();
+  if (push) queueBar(v);
+}
+// Biçim/renk değişince karta SET; grafik paneldeyse yeni biçimle hemen yeniden çiz
+function gfxSet(k, v) { setCfg(k, v); if (bar.live) queueBar(+$("gval").value); }
+function stopDemo() { if (!bar.demo) return; clearInterval(bar.demo); bar.demo = 0; $("btnBarDemo").textContent = "Test: ileri-geri"; $("btnBarDemo").classList.remove("primary"); }
+function renderGfxUi() {
+  const c = S.cfg, g = gfxStyle();
+  segSet("gstyleSeg", g.style); segSet("gtextSeg", g.text); segSet("gzoneSeg", g.zone);
+  $("gframe").checked = !!g.frame;
+  if (c.gcol) $("gcol").value = "#" + c.gcol.toLowerCase();
+  if (c.gbg) $("gbg").value = "#" + c.gbg.toLowerCase();
+  document.querySelectorAll("#gcolPresets .sw").forEach(b => b.classList.toggle("active", hex6(b.dataset.c) === c.gcol));
+  document.querySelectorAll("#gbgPresets .sw").forEach(b => b.classList.toggle("active", hex6(b.dataset.c) === c.gbg));
+  $("gcolField").hidden = g.zone !== 0;
+  $("gzoneHelp").textContent = ["Çubuk seçilen renkte.", "Yeşil < 60 ≤ sarı < 85 ≤ kırmızı (ör. sıcaklık, yük).",
+    "Kırmızı < 20 ≤ sarı < 40 ≤ yeşil (ör. depo seviyesi).", "Konuma göre yeşilden kırmızıya renk skalası."][g.zone];
+  const live = bar.live && S.ble.state === 3;
+  $("gfxChip").textContent = live ? "Panelde" : "Panelde değil";
+  $("gfxChip").classList.toggle("dirty", live);
+  drawGfx();
+}
+
+// ---------- Firmware (esptool-js, MNBLad ile aynı akış) ----------
+// Güncelleme: BOOTLOADER komutu → kart ROM yükleme moduna geçer (aynı USB) → uygulama 0x10000'e yazılır → RTC watchdog reset.
+// Boş kart: kullanıcı BOOT+RST ile yükleme moduna alır, port seçer; flash silinir, 4 dosya yazılır.
+const fw = { manifest: null, busy: false, pending: null };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const kb = n => (n / 1024).toFixed(0) + " KB";
+async function loadFwManifest() {
+  try { const r = await fetch("firmware/manifest.json", { cache: "no-store" }); fw.manifest = r.ok ? await r.json() : null; }
+  catch { fw.manifest = null; }
+  renderFw();
+}
+function renderFw() {
+  const m = fw.manifest, hasSerial = "serial" in navigator, on = !!S.link;
+  $("fwHave").textContent = on ? S.fw : "kart bağlı değil";
+  $("fwPkg").textContent = m ? `${m.version} (${kb(m.size)}, ${(m.built || "").replace("T", " ")})` + (on && m.version === S.fw ? " ✓ kart güncel" : "") : "paket bulunamadı";
+  $("fwNoSerial").hidden = hasSerial;
+  $("btnFwPkg").disabled = !hasSerial || !on || S.method !== "Web Serial" || !m || fw.busy;
+  $("btnFwFile").disabled = !hasSerial || !on || S.method !== "Web Serial" || fw.busy;
+  $("btnFwInstall").disabled = !hasSerial || !m || fw.busy;
+}
+function setFwProg(p, txt) { $("fwProg").hidden = false; $("fwProg").querySelector("i").style.width = p + "%"; $("fwProgTxt").textContent = txt; }
+function checkImage(u8) {
+  if (u8[0] !== 0xE9) throw new Error("Bu dosya bir ESP firmware imajı değil.");
+  const chipId = u8[12] | (u8[13] << 8);
+  if (chipId !== 9) throw new Error(`Bu imaj ESP32-S3 için değil (çip kimliği ${chipId}).`);
+  if (u8.length > 0x140000) throw new Error("İmaj 1,25 MB uygulama alanına sığmıyor.");
+}
+function imageVersion(u8) {
+  let s = ""; for (let i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]);
+  return s.match(/iPixelPanel\/\d+\.\d+/)?.[0] || "bilinmiyor (iPixel Panel firmware'i olmayabilir)";
+}
+// Yükleme moduna geçen kart USB'den kopup yeniden görünür; Chrome'un connect olayı yeni port nesnesini verir
+function waitSerialConnect(ms) {
+  return new Promise(resolve => {
+    const h = e => { done(); resolve(e.target); };
+    const t = setTimeout(() => { done(); resolve(null); }, ms);
+    const done = () => { clearTimeout(t); navigator.serial.removeEventListener("connect", h); };
+    navigator.serial.addEventListener("connect", h);
+  });
+}
+async function latestEspPort() { const ps = (await navigator.serial.getPorts()).filter(p => p.getInfo().usbVendorId === ESP_VID); return ps[ps.length - 1] || null; }
+// Yükleyiciden normal açılış (MNBLad'de kartta doğrulandı): FORCE_DOWNLOAD_BOOT temizle + RTC watchdog reset
+async function bootApp(loader) {
+  const RTC = 0x60008000;
+  await loader.writeReg(RTC + 0x12C, 0);
+  await loader.writeReg(RTC + 0xB0, 0x50D83AA1);
+  await loader.writeReg(RTC + 0x9C, 5000);
+  await loader.writeReg(RTC + 0x98, ((1 << 31) | (5 << 28) | (1 << 8) | 2) >>> 0);
+  await loader.writeReg(RTC + 0xB0, 0);
+}
+const espLog = { clean() {}, writeLine: s => logLine("tx", "[esptool] " + s), write() {} };
+async function flashFirmware(u8, label) {
+  if (fw.busy) return;
+  if (!S.link || S.method !== "Web Serial") { alert("Önce karta Web Serial ile bağlanın (bilgisayarda Chrome/Edge)."); return; }
+  try { checkImage(u8); } catch (e) { alert(e.message); return; }
+  const ver = imageVersion(u8);
+  if (!confirm(`Karta firmware yüklensin mi?\n\nKartta: ${S.fw}\nYüklenecek: ${ver}\nKaynak: ${label} (${kb(u8.length)})\n\nAyarlar ve panel seçimi korunur. Yükleme bitene kadar USB kablosunu çıkarmayın.`)) return;
+  stopDemo();
+  fw.busy = true; renderFw();
+  let romPort = null;
+  try {
+    setFwProg(2, "Kart yükleme moduna alınıyor…");
+    const reconnect = waitSerialConnect(4000);   // olayı komuttan önce dinle
+    send("BOOTLOADER");
+    await sleep(300);
+    await disconnectUsb(false);
+    romPort = await reconnect;
+    logLine(romPort ? "in" : "err", romPort ? "Yükleme modundaki kart göründü" : "Kart yeniden görünmedi, izinli portlara bakılıyor");
+    if (!romPort) romPort = await latestEspPort();
+  } catch (e) { logLine("err", "Yükleme moduna geçiş hatası: " + e.message); }
+  await runFlash(romPort, u8, ver, label);
+}
+async function runFlash(romPort, u8, ver, label) {
+  fw.busy = true; renderFw();
+  let transport = null, loader = null, ok = false;
+  try {
+    setFwProg(3, "Kütüphane yükleniyor…");
+    const esp = await import("./lib/esptool-js-0.7.0.mjs");
+    let lastErr = null;
+    for (let attempt = 1; attempt <= 3 && !loader; attempt++) {
+      if (!romPort) romPort = await latestEspPort();
+      if (!romPort) { lastErr = new Error("Kart yükleme modunda görünmedi"); await sleep(1000); continue; }
+      await sleep(attempt === 1 ? 300 : 900);
+      const mode = attempt < 3 ? "default_reset" : "no_reset";
+      setFwProg(4, `Yükleyiciye bağlanılıyor (deneme ${attempt}/3)…`);
+      transport = new esp.Transport(romPort, false);
+      const l = new esp.ESPLoader({ transport, baudrate: 115200, romBaudrate: 115200, terminal: espLog });
+      try { logLine("in", "Yükleme modunda çip: " + await l.main(mode)); loader = l; }
+      catch (e) { lastErr = e; logLine("err", `Bağlantı denemesi ${attempt} başarısız: ${e.message}`); try { await transport.disconnect(); } catch {} transport = null; romPort = null; }
+    }
+    if (!loader) throw lastErr || new Error("Yükleyiciye bağlanılamadı");
+    await loader.writeFlash({
+      fileArray: [{ data: u8, address: 0x10000 }], flashMode: "keep", flashFreq: "keep", flashSize: "keep", eraseAll: false, compress: true,
+      reportProgress: (i, w, t) => setFwProg(5 + Math.round(w / t * 90), `Yazılıyor %${Math.round(w / t * 100)}`),
+    });
+    setFwProg(97, "Kart yeniden başlatılıyor…");
+    await bootApp(loader);
+    ok = true;
+    setFwProg(100, `Yüklendi: ${ver}. Kart açılıyor, sayfa yeniden bağlanacak…`);
+    logLine("ok", `Firmware yüklendi: ${ver} (${label})`);
+  } catch (e) {
+    logLine("err", "Firmware yüklenemedi: " + (e?.message || e));
+    if (loader) { try { await bootApp(loader); logLine("in", "Kart eski firmware ile açılıyor"); } catch {} }
+    else { fw.pending = { u8, ver, label }; $("btnFwManual").hidden = false; }
+    setFwProg(0, "Hata: " + (e?.message || e));
+    alert("Firmware yüklenemedi: " + (e?.message || e) + (loader ? "\n\nKart eski firmware ile yeniden başlatıldı."
+      : "\n\nKart yükleme modunda bekliyor olabilir. “Portu elle seç ve devam et” ile tamamlayabilirsiniz. Vazgeçmek için kartta RST'ye basın veya USB'yi çıkarıp takın."));
+  } finally {
+    try { await transport?.disconnect(); } catch {}
+    fw.busy = false; renderFw();
+    if (ok || loader) setTimeout(autoConnect, 3000);
+  }
+}
+async function installFresh() {
+  if (fw.busy) return;
+  await loadFwManifest();
+  const m = fw.manifest, inst = m?.install;
+  if (!inst?.length) { alert("Kurulum dosyaları sayfada yok."); return; }
+  if (!confirm(`Boş karta iPixel Panel kurulsun mu?\n\nPaket: ${m.version} · ${m.board}\n\n` +
+      `1. Kartı USB ile bağlayın (iki USB'li kartlarda "USB" yazan port).\n2. BOOT tuşunu basılı tutun, RST'ye basıp bırakın, sonra BOOT'u bırakın.\n3. "Tamam"a basın ve listeden kartın portunu seçin.\n\nKarttaki her şey silinir.`)) return;
+  stopDemo();
+  if (S.link) { try { await disconnectUsb(false); } catch {} }
+  let p;
+  try { p = await navigator.serial.requestPort(); } catch { return; }   // vazgeçildi
+  fw.busy = true; renderFw();
+  $("fwProg").scrollIntoView({ block: "center" });
+  let transport = null, loader = null, ok = false;
+  try {
+    setFwProg(2, "Kurulum dosyaları okunuyor…");
+    const files = [];
+    for (const it of inst) {
+      const r = await fetch("firmware/" + it.file, { cache: "no-store" });
+      if (!r.ok) throw new Error(`${it.file} okunamadı (${r.status})`);
+      const u8 = new Uint8Array(await r.arrayBuffer());
+      if (it.size && u8.length !== it.size) throw new Error(`${it.file} boyutu paket bilgisiyle tutmuyor`);
+      files.push({ data: u8, address: it.address });
+    }
+    checkImage(files[files.length - 1].data);
+    setFwProg(3, "Kütüphane yükleniyor…");
+    const esp = await import("./lib/esptool-js-0.7.0.mjs");
+    let lastErr = null;
+    for (const mode of ["default_reset", "no_reset"]) {
+      setFwProg(4, "Karta bağlanılıyor…");
+      transport = new esp.Transport(p, false);
+      const l = new esp.ESPLoader({ transport, baudrate: 115200, romBaudrate: 115200, terminal: espLog });
+      try { logLine("in", "Yükleme modunda çip: " + await l.main(mode)); loader = l; break; }
+      catch (e) { lastErr = e; logLine("err", `Bağlantı (${mode}) başarısız: ${e.message}`); try { await transport.disconnect(); } catch {} transport = null; await sleep(600); }
+    }
+    if (!loader) throw new Error("Kart yükleme modunda bulunamadı. BOOT basılıyken RST'ye basıp bırakın, tekrar deneyin. (" + (lastErr?.message || "") + ")");
+    const name = loader.chip.CHIP_NAME;
+    if (name !== "ESP32-S3") throw new Error(`Bu kart ${name}. iPixel Panel yalnız ESP32-S3 içindir.`);
+    const fsz = await loader.detectFlashSize();
+    logLine("in", `Kart: ${name} · ${(await loader.chip.getChipFeatures(loader)).join(", ")} · flash ${fsz || "algılanamadı"}`);
+    const fmb = parseInt(fsz || "", 10);
+    if (fmb && fmb < 4) throw new Error(`Kartın flash'ı ${fsz}; en az 4 MB gerekir.`);
+    setFwProg(6, "Flash siliniyor (yarım dakikaya kadar sürebilir)…");
+    await loader.eraseFlash();
+    const total = files.reduce((a, x) => a + x.data.length, 0);
+    const before = files.map((x, i) => files.slice(0, i).reduce((a, y) => a + y.data.length, 0));
+    await loader.writeFlash({
+      fileArray: files, flashMode: "keep", flashFreq: "keep", flashSize: "keep", eraseAll: false, compress: true,
+      reportProgress: (i, w, t) => { const d = before[i] + files[i].data.length * (t ? w / t : 1); setFwProg(10 + Math.round(d / total * 85), `Yazılıyor %${Math.round(d / total * 100)} (${i + 1}/${files.length})`); },
+    });
+    setFwProg(97, "Kart yeniden başlatılıyor…");
+    await bootApp(loader);
+    ok = true;
+    setFwProg(100, `Kuruldu: ${m.version}. Kart açılıyor…`);
+    logLine("ok", `Boş karta iPixel Panel kuruldu: ${m.version}`);
+  } catch (e) {
+    logLine("err", "Kurulum yapılamadı: " + (e?.message || e));
+    setFwProg(0, "Hata: " + (e?.message || e));
+    alert("Kurulum yapılamadı: " + (e?.message || e));
+  } finally {
+    try { await transport?.disconnect(); } catch {}
+    fw.busy = false; renderFw();
+    if (ok) {
+      store.set("ipixel.hold", false);
+      setTimeout(autoConnect, 4000);
+      alert(`iPixel Panel kuruldu (${m.version}).\n\nKart yeniden başlıyor; sayfa birkaç saniye içinde bağlanır. Bağlanmazsa RST'ye basın ve "Karta bağlan" deyin.\nSonra Bağlantı → Panel ara ile paneli seçin.`);
+    }
+  }
+}
+
 // ---------- Son gönderilenler (yalnız bu cihaz) ----------
 function renderRecent() {
   const list = store.get(RECENT_KEY, []);
@@ -975,6 +1361,7 @@ function bind() {
     document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("active", x === b));
     document.querySelectorAll("main > section").forEach(s => s.hidden = s.id !== "tab-" + b.dataset.tab);
     if (b.dataset.tab === "text") drawPreview();
+    if (b.dataset.tab === "gfx") drawGfx();
     if (b.dataset.tab === "log") { const l = $("log"); l.scrollTop = l.scrollHeight; }
   });
   $("dirtyChip").onclick = () => document.querySelector('#tabs [data-tab="set"]').click();
@@ -1016,21 +1403,61 @@ function bind() {
   const sendClock = () => { if (needPanel()) { segSet("clkSeg", clkStyle); send("CLOCK", clkStyle, $("clk24").checked ? 1 : 0, $("clkDate").checked ? 1 : 0); } };
   segBind("clkSeg", v => { clkStyle = +v; sendClock(); });
   $("clk24").onchange = sendClock; $("clkDate").onchange = sendClock;
-  document.querySelectorAll("[data-sc]").forEach(b => b.onclick = () => {
-    const el = $("sc" + b.dataset.sc[0]);
-    el.value = Math.max(0, Math.min(99, (+el.value || 0) + (b.dataset.sc[1] === "+" ? 1 : -1)));
-    $("btnScore").click();
-  });
-  $("btnBackText").onclick = () => needPanel() && send("SLOT", S.cfg.slot || 1);
   $("btnSlotShow").onclick = () => needPanel() && send("SLOT", $("slotSel").value);
   $("btnSlotDel").onclick = () => { if (needPanel() && confirm(`Kayıt ${$("slotSel").value} silinsin mi?`)) send("DELSLOT", $("slotSel").value); };
-  $("btnScore").onclick = () => needPanel() && send("SCORE", Math.min(99, +$("sc1").value || 0), Math.min(99, +$("sc2").value || 0));
+
+  // Grafik
+  $("gval").addEventListener("input", e => { stopDemo(); setGval(e.target.value, bar.live); });
+  $("gval").addEventListener("change", e => { if (needPanel()) setGval(e.target.value, true); });
+  document.querySelectorAll("[data-gq]").forEach(b => b.onclick = () => { stopDemo(); setGval(b.dataset.gq, needPanel()); });
+  $("btnBar").onclick = () => { if (needPanel()) { stopDemo(); queueBar(+$("gval").value); } };
+  $("btnBarDemo").onclick = () => {
+    if (bar.demo) { stopDemo(); toast("Test durdu"); return; }
+    if (!needPanel()) return;
+    let v = +$("gval").value, dir = v >= 100 ? -1 : 1;
+    $("btnBarDemo").textContent = "Testi durdur"; $("btnBarDemo").classList.add("primary");
+    logLine("in", "Grafik testi: değer 0–100 arasında ileri-geri (dışarıdan gelen veri gibi)");
+    bar.demo = setInterval(() => {
+      if (!S.link || S.ble.state !== 3) { stopDemo(); return; }
+      v += dir * 2; if (v >= 100) { v = 100; dir = -1; } if (v <= 0) { v = 0; dir = 1; }
+      setGval(v, true);
+    }, 160);
+  };
+  $("btnBackText").onclick = () => { stopDemo(); if (needPanel()) send("SLOT", S.cfg.slot || 1); };
+  segBind("gstyleSeg", v => gfxSet("gstyle", v));
+  segBind("gtextSeg", v => gfxSet("gtext", v));
+  segBind("gzoneSeg", v => gfxSet("gzone", v));
+  $("gframe").onchange = e => gfxSet("gframe", e.target.checked ? 1 : 0);
+  $("gcol").addEventListener("change", e => gfxSet("gcol", hex6(e.target.value)));
+  $("gbg").addEventListener("change", e => gfxSet("gbg", hex6(e.target.value)));
+
+  // Firmware
+  $("btnFwPkg").onclick = async () => {
+    await loadFwManifest();
+    const m = fw.manifest; if (!m) { alert("Firmware paketi bulunamadı."); return; }
+    try {
+      const r = await fetch("firmware/" + m.file, { cache: "no-store" });
+      if (!r.ok) throw new Error("dosya okunamadı (" + r.status + ")");
+      const u8 = new Uint8Array(await r.arrayBuffer());
+      if (m.size && u8.length !== m.size) throw new Error("dosya boyutu paket bilgisiyle tutmuyor");
+      flashFirmware(u8, "sayfadaki paket " + m.version);
+    } catch (e) { alert("Paket okunamadı: " + e.message); }
+  };
+  $("btnFwFile").onclick = () => $("fwFile").click();
+  $("fwFile").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (f) flashFirmware(new Uint8Array(await f.arrayBuffer()), f.name); };
+  $("btnFwInstall").onclick = installFresh;
+  $("btnFwManual").onclick = async () => {
+    if (!fw.pending || fw.busy) return;
+    let p; try { p = await navigator.serial.requestPort({ filters: [{ usbVendorId: ESP_VID }] }); } catch { return; }
+    $("btnFwManual").hidden = true;
+    const { u8, ver, label } = fw.pending; fw.pending = null;
+    await runFlash(p, u8, ver, label);
+  };
   $("btnSlotDelAll").onclick = () => { if (needPanel() && confirm("1–10 arası tüm kayıt yerleri silinsin mi?")) send("DELSLOT", 1, 2, 3, 4, 5, 6, 7, 8, 9, 10); };
   const pwdOk = () => { const p = $("pwd").value.trim(); if (!/^\d{6}$/.test(p)) { toast("Şifre 6 rakam olmalı"); return null; } return p; };
   $("btnPwdSet").onclick = () => { const p = pwdOk(); if (p && needPanel() && confirm(`Panele ${p} şifresi koyulsun mu? Unutursanız iPixel uygulaması bağlanamaz.`)) send("PWD", 1, p); };
   $("btnPwdDel").onclick = () => { const p = pwdOk(); if (p && needPanel()) send("PWD", 0, p); };
   $("btnPwdChk").onclick = () => { const p = pwdOk(); if (p && needPanel()) send("PWDCHK", p); };
-  document.querySelectorAll("[data-timer]").forEach(b => b.onclick = () => needPanel() && send("TIMER", b.dataset.timer));
   $("btnClear").onclick = () => { if (needPanel() && confirm("Paneldeki tüm içerik ve panel ayarları silinsin mi?")) send("CLEAR"); };
 
   $("bootTxt").addEventListener("change", e => setCfg("boot", e.target.value));
@@ -1063,8 +1490,8 @@ function bind() {
     navigator.usb.addEventListener("connect", () => setTimeout(autoConnect, 500));
     navigator.usb.addEventListener("disconnect", e => { if (S.link && S.link.dev === e.device) { S.link.open_ = false; onUsbClosed(); } });
   }
-  matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", drawPreview);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) drawPreview(); });
+  matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => { drawPreview(); drawGfx(); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { drawPreview(); drawGfx(); } else stopDemo(); });
 }
 
 // Durum yoklama
@@ -1077,6 +1504,7 @@ bind();
 renderRecent();
 if (!pickMethod()) $("noApi").hidden = false;
 render();
+loadFwManifest();
 autoConnect();
 </script>
 </body>
