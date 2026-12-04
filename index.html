@@ -321,9 +321,8 @@
       </div>
       <label class="switch"><span>Yazarken panelde güncelle</span><input type="checkbox" id="ltLive"></label>
       <div class="field"><label>Renk</label><div class="row"><input type="color" id="lcol" value="#ffffff"><div class="sw-list" id="lcolPresets"></div></div></div>
-      <div class="field"><label>Akış hızı <span class="muted">· panele sığmayan metni panel kendisi akıtır</span></label>
+      <div class="field"><label>Akış hızı <span class="muted">· panele sığmayan metni panel kendisi sola akıtır</span></label>
         <div class="seg wrap" id="lspdSeg"><button data-v="1">Yavaş</button><button data-v="2">Orta</button><button data-v="3">Hızlı</button><button data-v="4">Çok hızlı</button></div></div>
-      <div class="field"><label>Yön</label><div class="seg" id="ldirSeg"><button data-v="1">Sola</button><button data-v="2">Sağa</button></div></div>
       <p class="muted small">Kartın kayıtlarına yazılmaz; grafik gibi istenildiği kadar güncellenir (her güncellemede akış baştan başlar). Kart komutu: <code>LTEXT&lt;TAB&gt;metin</code>. Kayıtlı metne dönmek için <b>Metne dön</b> veya Kontrol → Kayıtlı metinler.</p>
     </div>
   </div>
@@ -548,7 +547,7 @@ const S = {
 };
 const BLE_TXT = ["Panel seçilmedi", "Bağlı değil", "Bağlanıyor…", "Bağlı"];
 const PERSIST_KEYS = ["bri", "spd", "anim", "vert", "fit", "color", "grad", "bgon", "bg", "slot", "flip", "auto", "bootsend", "sid", "baud", "halign", "valign", "boot",
-  "gstyle", "gtext", "gtsize", "gzone", "gframe", "gcol", "gbg", "lcol", "lspd", "ldir"];
+  "gstyle", "gtext", "gtsize", "gzone", "gframe", "gcol", "gbg", "lcol", "lspd"];
 
 // ---------- USB taşıyıcıları ----------
 class LineReader {
@@ -793,6 +792,7 @@ function handleLine(line) {
       renderSlots();
       return;
     }
+    case "MODE": bar.live = a[1] === "1"; bar.lt = a[1] === "2"; renderGfxUi(); return;   // panelde ne var (HELLO sonrası)
     case "VER": S.info.pver = a[1]; logLine("in", `Panel yazılımı MCU ${a[1]}, Wi-Fi ${a[2]}`, line); break;
     // Grafik canlı güncellenirken her kare için gelen satırlar kaydı doldurmasın
     case "TX": if (!bar.quiet()) logLine("tx", `Panele ${a[1]} bayt gönderildi`, line); return;
@@ -1214,7 +1214,7 @@ function drawLive() {
   const cv = $("lpv"); if (!cv || $("tab-gfx").hidden) return;
   const W = S.info.w || 64, H = S.info.h || 16;
   const L = layoutText($("ltxt").value), tw = L.cols.length;
-  const col = parseInt(S.cfg.lcol || "FFFFFF", 16), dir = +(S.cfg.ldir || 1);
+  const col = parseInt(S.cfg.lcol || "FFFFFF", 16), dir = 1;   // hep sola
   const pps = 6 + LIVE_SPEEDS[+(S.cfg.lspd || 2)] * 0.5;
   const img = ox => {
     const px = new Uint32Array(W * H);
@@ -1255,8 +1255,9 @@ function setGval(v, push) {
   if (push) queueBar(v);
 }
 // Biçim/renk değişince karta SET; grafik paneldeyse yeni biçimle hemen yeniden çiz
-function gfxSet(k, v) { setCfg(k, v); if (bar.live) queueBar(+$("gval").value); }
-function liveSet(k, v) { setCfg(k, v); drawLive(); if (bar.lt && $("ltxt").value.trim()) queueCmd("LTEXT", $("ltxt").value.trim()); }
+// Grafik paneldeyse kart yeni ayarla kendisi yeniden çizer (sayfa yenilense de)
+function gfxSet(k, v) { setCfg(k, v); }
+function liveSet(k, v) { setCfg(k, v); drawLive(); }   // canlı metin paneldeyse kart yeniden gönderir
 function stopDemo() { if (!bar.demo) return; clearInterval(bar.demo); bar.demo = 0; $("btnBarDemo").textContent = "Test: ileri-geri"; $("btnBarDemo").classList.remove("primary"); }
 function renderGfxUi() {
   const c = S.cfg, g = gfxStyle();
@@ -1266,7 +1267,7 @@ function renderGfxUi() {
   if (c.gcol) $("gcol").value = "#" + c.gcol.toLowerCase();
   if (c.gbg) $("gbg").value = "#" + c.gbg.toLowerCase();
   if (c.lcol) $("lcol").value = "#" + c.lcol.toLowerCase();
-  segSet("lspdSeg", c.lspd ?? 2); segSet("ldirSeg", c.ldir ?? 1);
+  segSet("lspdSeg", c.lspd ?? 2);
   document.querySelectorAll("#gcolPresets .sw").forEach(b => b.classList.toggle("active", hex6(b.dataset.c) === c.gcol));
   document.querySelectorAll("#gbgPresets .sw").forEach(b => b.classList.toggle("active", hex6(b.dataset.c) === c.gbg));
   document.querySelectorAll("#lcolPresets .sw").forEach(b => b.classList.toggle("active", hex6(b.dataset.c) === c.lcol));
@@ -1635,7 +1636,6 @@ function bind() {
   $("ltxt").addEventListener("keydown", e => { if (e.key === "Enter") $("btnLtext").click(); });
   $("lcol").addEventListener("change", e => liveSet("lcol", hex6(e.target.value)));
   segBind("lspdSeg", v => liveSet("lspd", v));
-  segBind("ldirSeg", v => liveSet("ldir", v));
 
   // Grafik
   $("gval").addEventListener("input", e => { stopDemo(); setGval(e.target.value, bar.live); });
