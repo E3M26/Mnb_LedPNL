@@ -133,6 +133,18 @@
   .toast.show { opacity: 1; }
   .locked { opacity: .5; pointer-events: none; }
   .seg.wrap { flex-wrap: wrap; }
+  .slotgrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .slotgrid button { min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--card2); color: var(--muted);
+                     font-weight: 700; cursor: pointer; font-size: 15px; }
+  .slotgrid button.full { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .slotgrid button.sel { outline: 3px solid var(--text); outline-offset: 2px; }
+  .slotinfo { font-size: 13px; color: var(--muted); margin-top: 8px; overflow-wrap: anywhere; }
+  .slotinfo b { color: var(--text); }
+  /* Kartları sürükleyerek yerleştirme (basılı tut) */
+  .card { -webkit-touch-callout: none; }
+  .card.dragging { position: relative; z-index: 30; box-shadow: 0 12px 32px rgba(0,0,0,.35), 0 0 0 2px var(--accent); opacity: .96;
+                   pointer-events: none; user-select: none; -webkit-user-select: none; }
+  body.drag-on { user-select: none; -webkit-user-select: none; cursor: grabbing; }
   .bigval { font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 92px; color: var(--accent); }
   .quick { display: flex; gap: 6px; flex-wrap: wrap; }
   .quick .btn { flex: 1; min-width: 52px; padding: 0 8px; }
@@ -271,8 +283,9 @@
         <div class="seg" id="valignSeg"><button data-v="3">Üst</button><button data-v="4">Orta</button><button data-v="5">Alt</button></div></div>
       <label class="switch"><span>Sığmayan metni sola kaydır</span><input type="checkbox" id="fit"></label>
       <label class="switch"><span>Dikey yazı</span><input type="checkbox" id="vert"></label>
-      <div class="field"><label for="slot">Panelde kayıt yeri</label>
-        <select id="slot"></select></div>
+      <div class="field"><label>Panelde kayıt yeri <span class="muted">· renkli olanlar dolu</span></label>
+        <div class="slotgrid" id="slotGridT"></div>
+        <div class="slotinfo" id="slotInfoT"></div></div>
     </div>
   </div>
   <p class="note" style="margin-top:14px">Önizleme yaklaşık bir görünümdür; hız ve efektler panelde farklı görünebilir. Bu ayarlar karta anında uygulanır, kalıcı olması için <b>Ayarlar → Kalıcı kaydet</b>.</p>
@@ -306,7 +319,9 @@
       <div class="field"><label>Gösterge</label>
         <div class="seg wrap" id="gstyleSeg"><button data-v="0">Çubuk</button><button data-v="1">Segment</button><button data-v="2">Kaydırıcı</button></div></div>
       <div class="field"><label>Yüzde yazısı</label>
-        <div class="seg wrap" id="gtextSeg"><button data-v="0">Yok</button><button data-v="1">Sağda</button><button data-v="2">Ortada</button></div></div>
+        <div class="seg wrap" id="gtextSeg"><button data-v="0">Yok</button><button data-v="2">Solda</button><button data-v="1">Sağda</button></div></div>
+      <div class="field" id="gtsizeField"><label>Yazı boyutu</label>
+        <div class="seg wrap" id="gtsizeSeg"><button data-v="0">Küçük</button><button data-v="1">Büyük</button></div></div>
       <label class="switch"><span>Çerçeve</span><input type="checkbox" id="gframe"></label>
     </div>
     <div class="card">
@@ -349,13 +364,14 @@
     </div>
     <div class="card">
       <h2><svg class="ic"><use href="#i-slot"/></svg>Kayıt yerleri</h2>
+      <div class="slotgrid" id="slotGridC"></div>
+      <div class="slotinfo" id="slotInfoC"></div>
       <div class="row">
-        <select id="slotSel" style="width:auto;flex:1"></select>
-        <button class="btn" id="btnSlotShow">Göster</button>
-        <button class="btn danger" id="btnSlotDel">Sil</button>
+        <button class="btn wide" id="btnSlotShow">Göster</button>
+        <button class="btn danger wide" id="btnSlotDel">Sil</button>
       </div>
       <div class="row"><button class="btn danger wide" id="btnSlotDelAll">Tüm kayıt yerlerini sil (1–10)</button></div>
-      <p class="muted small">Gönderilen metin seçili kayıt yerine yazılır (Metin → Panelde kayıt yeri).</p>
+      <p class="muted small">Renkli olanlar dolu. Yalnız bu karttan gönderilen metinler bilinir; iPixel uygulamasıyla yazılanlar görünmez.</p>
     </div>
     <div class="card">
       <h2><svg class="ic"><use href="#i-gear"/></svg>Panel şifresi<span class="sp"></span><span class="chip" id="pwdChip">-</span></h2>
@@ -408,6 +424,8 @@
       <div class="field"><label>Ana renk</label><div class="sw-list" id="accentRow"></div></div>
       <div class="field"><label>USB bağlantı yöntemi</label>
         <div class="seg" id="methodSeg"><button data-v="auto">Otomatik</button><button data-v="serial">Web Serial</button><button data-v="usb">WebUSB</button></div></div>
+      <p class="muted small" style="margin:12px 0 0">Kartların yerini değiştirmek için kartı basılı tutun (fareyle ya da parmakla), sonra sürükleyin. Düzen bu tarayıcıda saklanır.</p>
+      <div class="row"><button class="btn wide" id="btnLayoutReset">Kart düzenini sıfırla</button></div>
     </div>
     <div class="card">
       <h2><svg class="ic"><use href="#i-chip"/></svg>Kart bilgisi</h2>
@@ -511,10 +529,11 @@ const S = {
   cfg: {}, saved: {},
   info: { rssi: 0, mtu: 0, w: 64, h: 16, pver: "-", up: 0, heap: 0 },
   devs: new Map(), scanning: false,
+  slots: {}, ctrlSlot: 1,   // kartın bildiği kayıt yeri metinleri (SLOTINFO)
 };
 const BLE_TXT = ["Panel seçilmedi", "Bağlı değil", "Bağlanıyor…", "Bağlı"];
 const PERSIST_KEYS = ["bri", "spd", "anim", "vert", "fit", "color", "grad", "bgon", "bg", "slot", "flip", "auto", "bootsend", "sid", "baud", "halign", "valign", "boot",
-  "gstyle", "gtext", "gzone", "gframe", "gcol", "gbg"];
+  "gstyle", "gtext", "gtsize", "gzone", "gframe", "gcol", "gbg"];
 
 // ---------- USB taşıyıcıları ----------
 class LineReader {
@@ -700,8 +719,8 @@ const ERR_TR = { "panel bagli degil": "Panel bağlı değil", "bilinmeyen komut"
 const SET_NAME = { bri: "Parlaklık", spd: "Hız", anim: "Animasyon", vert: "Dikey yazı", fit: "Kaydırma", color: "Renk", grad: "Renk modu",
   bgon: "Arka plan", bg: "Arka plan rengi", slot: "Kayıt yeri", flip: "Baş aşağı", auto: "Otomatik bağlanma", bootsend: "Açılış metni gönderimi",
   boot: "Açılış metni", sid: "Slave adresi", baud: "Baud", halign: "Yatay hiza", valign: "Dikey hiza",
-  gstyle: "Gösterge", gtext: "Yüzde yazısı", gzone: "Grafik rengi", gframe: "Çerçeve", gcol: "Çubuk rengi", gbg: "Boş kısım rengi", gval: "Grafik değeri" };
-const GSTYLES = ["Çubuk", "Segment", "Kaydırıcı"], GTEXTS = ["Yok", "Sağda", "Ortada"], GZONES = ["Tek renk", "Eşik", "Ters eşik", "Skala"];
+  gstyle: "Gösterge", gtext: "Yüzde yazısı", gtsize: "Yazı boyutu", gzone: "Grafik rengi", gframe: "Çerçeve", gcol: "Çubuk rengi", gbg: "Boş kısım rengi", gval: "Grafik değeri" };
+const GSTYLES = ["Çubuk", "Segment", "Kaydırıcı"], GTEXTS = ["Yok", "Sağda", "Solda"], GTSIZES = ["Küçük", "Büyük"], GZONES = ["Tek renk", "Eşik", "Ters eşik", "Skala"];
 
 function describeOut(p) {
   const c = String(p[0]).toUpperCase();
@@ -709,7 +728,7 @@ function describeOut(p) {
     const k = p[1], v = String(p[2]);
     const val = k === "anim" ? ANIMS[+v] : k === "grad" ? GRAD_NAMES[+v] : k === "halign" ? ["Sol", "Orta", "Sağ"][+v] : k === "valign" ? { 3: "Üst", 4: "Orta", 5: "Alt" }[v]
       : k === "baud" ? (v === "2" ? "115200" : "9600") : k === "slot" ? `Kayıt ${v}`
-      : k === "gstyle" ? GSTYLES[+v] : k === "gtext" ? GTEXTS[+v] : k === "gzone" ? GZONES[+v]
+      : k === "gstyle" ? GSTYLES[+v] : k === "gtext" ? GTEXTS[+v] : k === "gtsize" ? GTSIZES[+v] : k === "gzone" ? GZONES[+v]
       : ["vert", "fit", "bgon", "auto", "bootsend", "flip", "gframe"].includes(k) ? (v === "1" ? "açık" : "kapalı")
       : ["color", "bg", "gcol", "gbg"].includes(k) ? "#" + v : v;
     return `${SET_NAME[k] || k} → ${val ?? v}`;
@@ -752,6 +771,13 @@ function handleLine(line) {
       return;
     }
     case "PANELINFO": S.info.w = +a[2]; S.info.h = +a[3]; S.info.pwd = a[4] === "1"; logLine("in", `Panel boyutu ${a[2]}×${a[3]} (tip ${a[1]})` + (S.info.pwd ? ", şifreli" : ""), line); break;
+    case "SLOTINFO": {
+      const n = +a[1], t = (a[2] || "").trim();
+      if (t) S.slots[n] = t; else delete S.slots[n];
+      if ($("rawLog").checked) logLine("in", `Kayıt ${n}: ${t || "boş"}`, line);
+      renderSlots();
+      return;
+    }
     case "VER": S.info.pver = a[1]; logLine("in", `Panel yazılımı MCU ${a[1]}, Wi-Fi ${a[2]}`, line); break;
     // Grafik canlı güncellenirken her kare için gelen satırlar kaydı doldurmasın
     case "TX": if (!bar.quiet()) logLine("tx", `Panele ${a[1]} bayt gönderildi`, line); return;
@@ -836,8 +862,8 @@ const GBG_PRESETS = [["Kapalı (siyah)", "#000000"], ["Sönük gri", "#101010"],
 function fillSelect(id, items, from = 0) { $(id).innerHTML = items.map((t, i) => `<option value="${i + from}">${t}</option>`).join(""); }
 function buildStatic() {
   fillSelect("anim", ANIMS);
-  fillSelect("slot", Array.from({ length: 10 }, (_, i) => `Kayıt ${i + 1}`), 1);
-  fillSelect("slotSel", Array.from({ length: 10 }, (_, i) => `Kayıt ${i + 1}`), 1);
+  for (const id of ["slotGridT", "slotGridC"])
+    $(id).innerHTML = Array.from({ length: 10 }, (_, i) => `<button type="button" data-n="${i + 1}">${i + 1}</button>`).join("");
 
   $("gradRow").innerHTML = "";
   GRAD_NAMES.forEach((n, i) => {
@@ -921,7 +947,7 @@ function render() {
   $("spdV").textContent = c.spd ?? "";
   segSet("halignSeg", c.halign); segSet("valignSeg", c.valign); segSet("baudSeg", c.baud);
   $("fit").checked = c.fit === "1"; $("vert").checked = c.vert === "1";
-  if (c.slot) $("slot").value = c.slot;
+  renderSlots();
   if (c.bri !== undefined && document.activeElement !== $("bri")) $("bri").value = c.bri;
   $("briV").textContent = c.bri ?? "";
   if (document.activeElement !== $("bootTxt")) $("bootTxt").value = c.boot ?? "";
@@ -932,6 +958,21 @@ function render() {
   renderGfxUi();
   renderFw();
   drawPreview();
+}
+// Kayıt yerleri: dolu olanlar ana renkte, seçili olan çerçeveli
+function renderSlots() {
+  const sel = { slotGridT: +(S.cfg.slot || 1), slotGridC: S.ctrlSlot };
+  for (const [grid, info] of [["slotGridT", "slotInfoT"], ["slotGridC", "slotInfoC"]]) {
+    $(grid).querySelectorAll("button").forEach(b => {
+      const n = +b.dataset.n, t = S.slots[n];
+      b.classList.toggle("full", !!t); b.classList.toggle("sel", n === sel[grid]);
+      b.title = t ? `Kayıt ${n}: ${t}` : `Kayıt ${n}: boş`;
+    });
+    const n = sel[grid], t = S.slots[n];
+    $(info).innerHTML = "";
+    const b = document.createElement("b"); b.textContent = `Kayıt ${n}: `;
+    $(info).append(b, t ? `“${t}”` : (grid === "slotGridT" ? "boş — gönderilen metin buraya yazılır" : "boş"));
+  }
 }
 const fmtUp = s => s >= 3600 ? `${Math.floor(s / 3600)} sa ${Math.floor(s % 3600 / 60)} dk` : s >= 60 ? `${Math.floor(s / 60)} dk ${s % 60} sn` : `${s} sn`;
 
@@ -1040,16 +1081,34 @@ function gValueColor(g, v) {
   return g.col;
 }
 function gInk(ch) { const f = PANEL_FONT[ch]; if (!f) return 0; let m = 0; for (let y = 1; y <= 16; y++) m |= f[y]; let w = 0; while (m) { w++; m >>= 1; } return w; }
-function gTextWidth(s) { let w = 0; for (const ch of s) if (PANEL_FONT[ch]) w += gInk(ch) + 1; return w > 0 ? w - 1 : 0; }
+// Küçük rakam fontu 4×7 (kartın grafik.h SMALL_FONT ile aynı)
+const SMALL_FONT = {
+  0: [" ## ", "#  #", "#  #", "#  #", "#  #", "#  #", " ## "], 1: ["  # ", " ## ", "  # ", "  # ", "  # ", "  # ", " ###"],
+  2: [" ## ", "#  #", "   #", "  # ", " #  ", "#   ", "####"], 3: ["####", "   #", "  # ", " ## ", "   #", "#  #", " ## "],
+  4: ["   #", "  ##", " # #", "#  #", "####", "   #", "   #"], 5: ["####", "#   ", "### ", "   #", "   #", "#  #", " ## "],
+  6: [" ## ", "#   ", "#   ", "### ", "#  #", "#  #", " ## "], 7: ["####", "   #", "  # ", "  # ", " #  ", " #  ", " #  "],
+  8: [" ## ", "#  #", "#  #", " ## ", "#  #", "#  #", " ## "], 9: [" ## ", "#  #", "#  #", " ###", "   #", "   #", " ## "],
+  "%": ["#  #", "   #", "  # ", "  # ", " #  ", "#   ", "#  #"],
+};
+function gTextWidth(s, big) {
+  let w = 0;
+  for (const ch of s) { if (!big) { if (SMALL_FONT[ch]) w += 5; } else if (PANEL_FONT[ch]) w += gInk(ch) + 1; }
+  return w > 0 ? w - 1 : 0;
+}
 function renderGfx(W, H, v, g) {
   const px = new Uint32Array(W * H);
   const set = (x, y, c) => { if (x >= 0 && y >= 0 && x < W && y < H) px[y * W + x] = c; };
   v = Math.max(0, Math.min(100, Math.round(v)));
   const txt = v + "%";
-  const textArea = gTextWidth("100%") + 2;
+  // Yazı çubuktan ayrı, "100%" sığan sabit alanda (çubuk kaymasın); arada 2 piksel boşluk
+  const big = g.tsize === 1, textArea = gTextWidth("100%", big) + 2;
   let x0 = 0, x1 = W - 1, y0 = 0, y1 = H - 1;
   if (g.text === 1) x1 = W - 1 - textArea;
+  if (g.text === 2) x0 = textArea;
   const vc = gValueColor(g, v), bg = g.bg;
+  const tc = g.zone === 3 ? gScale(v) : vc;
+  if (g.text === 1) gText(set, W, H, W - gTextWidth(txt, big), txt, tc, big);
+  if (g.text === 2) gText(set, W, H, 0, txt, tc, big);
   if (g.frame) {
     const fc = g.zone === 3 ? 0x808080 : vc;
     for (let x = x0; x <= x1; x++) { set(x, y0, fc); set(x, y1, fc); }
@@ -1078,30 +1137,25 @@ function renderGfx(W, H, v, g) {
       for (let x = x0; x <= x1; x++) { const k = x - x0 < fill ? colAt(x) : bg; for (let y = y0; y <= y1; y++) set(x, y, k); }
     }
   }
-  const text = (x, ty, overlay) => {
-    for (const ch of txt) {
-      const f = PANEL_FONT[ch]; if (!f) continue;
-      const gw = gInk(ch);
-      for (let y = 0; y < 16; y++) for (let i = 0; i < gw; i++) if ((f[1 + y] >> i) & 1) {
-        let k = 0xFFFFFF;
-        if (overlay) {
-          const xx = x + i, yy = ty + y;
-          const u = xx >= 0 && yy >= 0 && xx < W && yy < H ? px[yy * W + xx] : 0;
-          k = ((u >> 16) & 255) * 3 + ((u >> 8) & 255) * 6 + (u & 255) > 1000 ? 0x000000 : 0xFFFFFF;
-        }
-        set(x + i, ty + y, k);
-      }
-      x += gw + 1;
-    }
-  };
-  const ty = Math.trunc((H - 16) / 2);
-  if (g.text === 1) text(W - gTextWidth(txt), ty, false);
-  else if (g.text === 2) text(Math.trunc((W - gTextWidth(txt)) / 2), ty, true);
   return px;
+}
+function gText(set, W, H, x, s, col, big) {
+  for (const ch of s) {
+    if (!big) {
+      const f = SMALL_FONT[ch]; if (!f) continue;
+      const y0 = Math.trunc((H - 7) / 2);
+      for (let y = 0; y < 7; y++) for (let i = 0; i < 4; i++) if (f[y][i] === "#") set(x + i, y0 + y, col);
+      x += 5; continue;
+    }
+    const f = PANEL_FONT[ch]; if (!f) continue;
+    const gw = gInk(ch), y0 = Math.trunc((H - 16) / 2);
+    for (let y = 0; y < 16; y++) for (let i = 0; i < gw; i++) if ((f[1 + y] >> i) & 1) set(x + i, y0 + y, col);
+    x += gw + 1;
+  }
 }
 function gfxStyle() {
   const c = S.cfg, n = (k, d) => c[k] === undefined ? d : +c[k];
-  return { style: n("gstyle", 0), text: n("gtext", 2), zone: n("gzone", 0), frame: n("gframe", 1),
+  return { style: n("gstyle", 0), text: n("gtext", 1), tsize: n("gtsize", 0), zone: n("gzone", 0), frame: n("gframe", 1),
            col: parseInt(c.gcol || "00C800", 16), bg: parseInt(c.gbg || "101010", 16) };
 }
 function drawGfx() {
@@ -1144,7 +1198,8 @@ function gfxSet(k, v) { setCfg(k, v); if (bar.live) queueBar(+$("gval").value); 
 function stopDemo() { if (!bar.demo) return; clearInterval(bar.demo); bar.demo = 0; $("btnBarDemo").textContent = "Test: ileri-geri"; $("btnBarDemo").classList.remove("primary"); }
 function renderGfxUi() {
   const c = S.cfg, g = gfxStyle();
-  segSet("gstyleSeg", g.style); segSet("gtextSeg", g.text); segSet("gzoneSeg", g.zone);
+  segSet("gstyleSeg", g.style); segSet("gtextSeg", g.text); segSet("gtsizeSeg", g.tsize); segSet("gzoneSeg", g.zone);
+  $("gtsizeField").hidden = g.text === 0;
   $("gframe").checked = !!g.frame;
   if (c.gcol) $("gcol").value = "#" + c.gcol.toLowerCase();
   if (c.gbg) $("gbg").value = "#" + c.gbg.toLowerCase();
@@ -1342,6 +1397,96 @@ async function installFresh() {
   }
 }
 
+// ---------- Kartları basılı tutup sürükleyerek yerleştirme (düzen yalnız bu tarayıcıda) ----------
+const LAYOUT_KEY = "ipixel.layout.v1";
+function cardKey(card) {
+  if (card.dataset.k) return card.dataset.k;
+  const h = card.querySelector("h2");
+  const t = h ? [...h.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join("").trim() : "";
+  return (card.dataset.k = card.id || t || "kart");
+}
+const gridsOf = sec => [...sec.querySelectorAll(":scope > .grid")];
+const cardsOf = g => [...g.children].filter(c => c.classList.contains("card"));
+function saveLayout() {
+  const L = {};
+  document.querySelectorAll("main > section").forEach(sec => { L[sec.id] = gridsOf(sec).map(g => cardsOf(g).map(cardKey)); });
+  store.set(LAYOUT_KEY, L);
+}
+function applyLayout() {
+  const L = store.get(LAYOUT_KEY, null);
+  if (!L) return;
+  document.querySelectorAll("main > section").forEach(sec => {
+    const lay = L[sec.id], grids = gridsOf(sec);
+    if (!lay) return;
+    const all = new Map();
+    grids.forEach(g => cardsOf(g).forEach(c => all.set(cardKey(c), c)));
+    lay.forEach((keys, gi) => { if (grids[gi]) keys.forEach(k => { const c = all.get(k); if (c) grids[gi].appendChild(c); }); });
+  });
+}
+function initDrag() {
+  const d = { cand: null, card: null, timer: 0, sx: 0, sy: 0, lx: 0, ly: 0, gx: 0, gy: 0, sec: null, lastOver: null, lastT: 0, dropped: false };
+  const place = () => {
+    const c = d.card; c.style.transform = "";
+    const r = c.getBoundingClientRect();
+    c.style.transform = `translate(${d.lx - d.gx - r.left}px, ${d.ly - d.gy - r.top}px)`;
+  };
+  const start = () => {
+    const c = d.cand; d.cand = null;
+    if (!c) return;
+    const r = c.getBoundingClientRect();
+    d.card = c; d.sec = c.closest("section"); d.gx = d.lx - r.left; d.gy = d.ly - r.top;
+    c.classList.add("dragging"); document.body.classList.add("drag-on");
+    window.getSelection()?.removeAllRanges();
+    navigator.vibrate?.(25);
+    place();
+  };
+  const move = e => {
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    const over = el?.closest("main .grid > .card");
+    const now = Date.now();
+    if (over && over !== d.card && over.closest("section") === d.sec && !(over === d.lastOver && now - d.lastT < 350)) {
+      // Kartın sürüklenen karttan sonra mı önce mi olduğuna göre yer değiştir (satır ve sütunda doğal davranır)
+      const after = !!(d.card.compareDocumentPosition(over) & Node.DOCUMENT_POSITION_FOLLOWING);
+      over.parentNode.insertBefore(d.card, after ? over.nextSibling : over);
+      d.lastOver = over; d.lastT = now;
+    } else if (!over) {
+      const g = el?.closest("main .grid");
+      if (g && g.closest("section") === d.sec && !g.contains(d.card)) g.appendChild(d.card);
+    }
+    const edge = 80;
+    if (e.clientY < edge) scrollBy(0, -14); else if (e.clientY > innerHeight - edge) scrollBy(0, 14);
+    place();
+  };
+  const end = () => {
+    clearTimeout(d.timer); d.cand = null;
+    if (!d.card) return;
+    const c = d.card; d.card = null;
+    c.classList.remove("dragging"); c.style.transform = ""; document.body.classList.remove("drag-on");
+    d.dropped = true; setTimeout(() => { d.dropped = false; }, 400);
+    saveLayout(); drawPreview(); drawGfx();
+  };
+  document.addEventListener("pointerdown", e => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    const card = e.target.closest("main .grid > .card");
+    if (!card || e.target.closest("input, select, textarea, .log")) return;
+    d.cand = card; d.sx = d.lx = e.clientX; d.sy = d.ly = e.clientY;
+    clearTimeout(d.timer);
+    d.timer = setTimeout(start, e.pointerType === "mouse" ? 350 : 450);
+  });
+  document.addEventListener("pointermove", e => {
+    d.lx = e.clientX; d.ly = e.clientY;
+    if (d.card) { e.preventDefault(); move(e); return; }
+    if (d.cand && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) > 8) { clearTimeout(d.timer); d.cand = null; }   // kaydırma/tıklama
+  }, { passive: false });
+  document.addEventListener("pointerup", end);
+  document.addEventListener("pointercancel", end);
+  // Sürüklerken sayfa kaymasın, uzun basmada menü açılmasın, bırakınca düğme tıklanmasın
+  document.addEventListener("touchmove", e => { if (d.card) e.preventDefault(); }, { passive: false });
+  document.addEventListener("contextmenu", e => { if (d.card || d.cand) e.preventDefault(); });
+  document.addEventListener("click", e => { if (d.dropped) { e.preventDefault(); e.stopPropagation(); d.dropped = false; } }, true);
+  document.addEventListener("selectstart", e => { if (d.card) e.preventDefault(); });
+}
+
 // ---------- Son gönderilenler (yalnız bu cihaz) ----------
 function renderRecent() {
   const list = store.get(RECENT_KEY, []);
@@ -1391,7 +1536,8 @@ function bind() {
   segBind("valignSeg", v => setCfg("valign", v));
   $("fit").onchange = e => setCfg("fit", e.target.checked ? 1 : 0);
   $("vert").onchange = e => setCfg("vert", e.target.checked ? 1 : 0);
-  $("slot").onchange = e => { setCfg("slot", e.target.value); $("slotSel").value = e.target.value; };
+  $("slotGridT").onclick = e => { const b = e.target.closest("button"); if (b) { S.ctrlSlot = +b.dataset.n; setCfg("slot", b.dataset.n); } };
+  $("slotGridC").onclick = e => { const b = e.target.closest("button"); if (b) { S.ctrlSlot = +b.dataset.n; renderSlots(); } };
 
   $("bri").addEventListener("input", e => setBriLive(e.target.value));
   $("btnOn").onclick = () => needPanel() && send("POWER", 1);
@@ -1403,8 +1549,8 @@ function bind() {
   const sendClock = () => { if (needPanel()) { segSet("clkSeg", clkStyle); send("CLOCK", clkStyle, $("clk24").checked ? 1 : 0, $("clkDate").checked ? 1 : 0); } };
   segBind("clkSeg", v => { clkStyle = +v; sendClock(); });
   $("clk24").onchange = sendClock; $("clkDate").onchange = sendClock;
-  $("btnSlotShow").onclick = () => needPanel() && send("SLOT", $("slotSel").value);
-  $("btnSlotDel").onclick = () => { if (needPanel() && confirm(`Kayıt ${$("slotSel").value} silinsin mi?`)) send("DELSLOT", $("slotSel").value); };
+  $("btnSlotShow").onclick = () => needPanel() && send("SLOT", S.ctrlSlot);
+  $("btnSlotDel").onclick = () => { if (needPanel() && confirm(`Kayıt ${S.ctrlSlot} silinsin mi?`)) send("DELSLOT", S.ctrlSlot); };
 
   // Grafik
   $("gval").addEventListener("input", e => { stopDemo(); setGval(e.target.value, bar.live); });
@@ -1426,6 +1572,7 @@ function bind() {
   $("btnBackText").onclick = () => { stopDemo(); if (needPanel()) send("SLOT", S.cfg.slot || 1); };
   segBind("gstyleSeg", v => gfxSet("gstyle", v));
   segBind("gtextSeg", v => gfxSet("gtext", v));
+  segBind("gtsizeSeg", v => gfxSet("gtsize", v));
   segBind("gzoneSeg", v => gfxSet("gzone", v));
   $("gframe").onchange = e => gfxSet("gframe", e.target.checked ? 1 : 0);
   $("gcol").addEventListener("change", e => gfxSet("gcol", hex6(e.target.value)));
@@ -1470,6 +1617,7 @@ function bind() {
   $("btnDefaults").onclick = () => { if (confirm("Ayarlar varsayılana dönsün mü? (Seçili panel korunur)")) send("DEFAULTS"); };
   $("btnReboot").onclick = () => { if (confirm("Kart yeniden başlatılsın mı?")) send("REBOOT"); };
   segBind("themeSeg", v => { look.theme = v; store.set(LOOK_KEY, look); applyLook(); drawPreview(); });
+  $("btnLayoutReset").onclick = () => { if (confirm("Kartlar ilk düzene dönsün mü? Sayfa yenilenir.")) { store.set(LAYOUT_KEY, null); location.reload(); } };
   segBind("methodSeg", v => { look.method = v; store.set(LOOK_KEY, look); applyLook(); });
 
   $("rawLog").onchange = e => document.querySelectorAll("#log .raw").forEach(r => r.hidden = !e.target.checked);
@@ -1499,8 +1647,10 @@ setInterval(() => { if (S.link && !document.hidden) S.link.write("INFO\n"); }, 3
 
 // ---------- Başlat ----------
 buildStatic();
+applyLayout();
 applyLook();
 bind();
+initDrag();
 renderRecent();
 if (!pickMethod()) $("noApi").hidden = false;
 render();
