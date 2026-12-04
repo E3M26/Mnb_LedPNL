@@ -283,7 +283,7 @@
         <div class="seg" id="valignSeg"><button data-v="3">Üst</button><button data-v="4">Orta</button><button data-v="5">Alt</button></div></div>
       <label class="switch"><span>Sığmayan metni sola kaydır</span><input type="checkbox" id="fit"></label>
       <label class="switch"><span>Dikey yazı</span><input type="checkbox" id="vert"></label>
-      <div class="field"><label>Panelde kayıt yeri <span class="muted">· renkli olanlar dolu</span></label>
+      <div class="field"><label>Kayıt numarası <span class="muted">· gönderilen metin bu numaraya kaydedilir, renkli olanlar dolu</span></label>
         <div class="slotgrid" id="slotGridT"></div>
         <div class="slotinfo" id="slotInfoT"></div></div>
     </div>
@@ -312,6 +312,19 @@
       </div>
       <p class="muted small">Değer kaydırılırken panel canlı güncellenir (saniyede ~6 kare). 2. aşamada değer PLC'den (RS485 Modbus) gelecek; kart komutu: <code>BAR&lt;TAB&gt;0-100</code>.</p>
     </div>
+    <div class="card">
+      <h2><svg class="ic"><use href="#i-text"/></svg>Canlı metin</h2>
+      <div class="preview"><canvas id="lpv" width="640" height="160"></canvas></div>
+      <div class="textbox" style="margin-top:12px">
+        <input type="text" id="ltxt" maxlength="120" placeholder="Kaydedilmeden gösterilecek metin" value="Sıcaklık 24°" autocomplete="off">
+        <button class="btn primary" id="btnLtext"><svg class="ic"><use href="#i-send"/></svg>Göster</button>
+      </div>
+      <label class="switch"><span>Yazarken panelde güncelle</span><input type="checkbox" id="ltLive"></label>
+      <div class="field"><label>Renk</label><div class="row"><input type="color" id="lcol" value="#ffffff"><div class="sw-list" id="lcolPresets"></div></div></div>
+      <div class="field"><label>Kayma hızı <span class="muted">· panele sığmayan metin kart tarafından kaydırılır</span></label>
+        <div class="seg wrap" id="lspdSeg"><button data-v="1">Yavaş</button><button data-v="2">Orta</button><button data-v="3">Hızlı</button><button data-v="4">Çok hızlı</button></div></div>
+      <p class="muted small">Kayıtlı metinlerden bağımsızdır, kayda yazılmaz; grafik gibi istenildiği kadar güncellenir. Kart komutu: <code>LTEXT&lt;TAB&gt;metin</code>. Kayıtlı metne dönmek için <b>Metne dön</b> veya Kontrol → Kayıtlı metinler.</p>
+    </div>
   </div>
   <div class="grid" style="margin-top:14px">
     <div class="card">
@@ -320,8 +333,10 @@
         <div class="seg wrap" id="gstyleSeg"><button data-v="0">Çubuk</button><button data-v="1">Segment</button><button data-v="2">Kaydırıcı</button></div></div>
       <div class="field"><label>Yüzde yazısı</label>
         <div class="seg wrap" id="gtextSeg"><button data-v="0">Yok</button><button data-v="2">Solda</button><button data-v="1">Sağda</button></div></div>
-      <div class="field" id="gtsizeField"><label>Yazı boyutu</label>
-        <div class="seg wrap" id="gtsizeSeg"><button data-v="0">Küçük</button><button data-v="1">Büyük</button></div></div>
+      <div class="field" id="gtsizeField"><label>Yazı tipi</label>
+        <div class="seg wrap" id="gtsizeSeg"><button data-v="0">İnce</button><button data-v="1">Kalın (16 px)</button></div></div>
+      <div class="field" id="gthField"><label>Rakam yüksekliği <b id="gthV"></b> <span class="muted">· genişlik 4 px sabit, alan 19 px</span></label>
+        <input type="range" id="gth" min="7" max="16"></div>
       <label class="switch"><span>Çerçeve</span><input type="checkbox" id="gframe"></label>
     </div>
     <div class="card">
@@ -356,22 +371,23 @@
     </div>
     <div class="card">
       <h2><svg class="ic"><use href="#i-clock"/></svg>Saat</h2>
-      <div class="row"><button class="btn wide" id="btnTime">Saati telefondan eşitle</button></div>
-      <div class="field"><label>Saat görünümü <span class="muted">· dokununca panelde gösterilir</span></label>
-        <div class="seg" id="clkSeg" style="flex-wrap:wrap"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button><button data-v="6">6</button><button data-v="7">7</button><button data-v="8">8</button></div></div>
+      <div class="row"><button class="btn primary wide" id="btnClock"><svg class="ic"><use href="#i-clock"/></svg>Saati göster</button></div>
       <label class="switch"><span>24 saat</span><input type="checkbox" id="clk24" checked></label>
       <label class="switch"><span>Tarihi göster</span><input type="checkbox" id="clkDate"></label>
+      <div class="row"><button class="btn wide" id="btnTime">Saati telefondan eşitle</button></div>
+      <p class="muted small">Saat görünümü 2 kullanılır. Saatten çıkmak için bir kaydı gösterin, metin gönderin ya da grafiği açın.</p>
     </div>
     <div class="card">
-      <h2><svg class="ic"><use href="#i-slot"/></svg>Kayıt yerleri</h2>
+      <h2><svg class="ic"><use href="#i-slot"/></svg>Kayıtlı metinler</h2>
       <div class="slotgrid" id="slotGridC"></div>
       <div class="slotinfo" id="slotInfoC"></div>
       <div class="row">
-        <button class="btn wide" id="btnSlotShow">Göster</button>
+        <button class="btn primary wide" id="btnSlotShow">Panelde göster</button>
         <button class="btn danger wide" id="btnSlotDel">Sil</button>
       </div>
-      <div class="row"><button class="btn danger wide" id="btnSlotDelAll">Tüm kayıt yerlerini sil (1–10)</button></div>
-      <p class="muted small">Renkli olanlar dolu. Yalnız bu karttan gönderilen metinler bilinir; iPixel uygulamasıyla yazılanlar görünmez.</p>
+      <div class="row"><button class="btn danger wide" id="btnSlotDelAll">Tüm kayıtları sil (1–10)</button></div>
+      <p class="muted small"><b>Geçiş:</b> numaraya dokunun → <b>Panelde göster</b>. Panel yalnız gösterilen kaydı oynatır, kayıtlar arasında kendiliğinden geçmez.
+        Kayıtlar kartta saklanır (metin + renk/efekt). Yeni kayıt: Metin sekmesinde numarayı seçip gönderin. Renkli olanlar dolu.</p>
     </div>
     <div class="card">
       <h2><svg class="ic"><use href="#i-gear"/></svg>Panel şifresi<span class="sp"></span><span class="chip" id="pwdChip">-</span></h2>
@@ -533,7 +549,7 @@ const S = {
 };
 const BLE_TXT = ["Panel seçilmedi", "Bağlı değil", "Bağlanıyor…", "Bağlı"];
 const PERSIST_KEYS = ["bri", "spd", "anim", "vert", "fit", "color", "grad", "bgon", "bg", "slot", "flip", "auto", "bootsend", "sid", "baud", "halign", "valign", "boot",
-  "gstyle", "gtext", "gtsize", "gzone", "gframe", "gcol", "gbg"];
+  "gstyle", "gtext", "gtsize", "gth", "gzone", "gframe", "gcol", "gbg", "lcol", "lspd"];
 
 // ---------- USB taşıyıcıları ----------
 class LineReader {
@@ -711,16 +727,16 @@ const CMD_NAME = { HELLO: "Tanışma", INFO: "Durum", GET: "Ayarları oku", SET:
   DEFAULTS: "Varsayılanlar", SCAN: "Tarama", PANEL: "Panel seçimi", FORGET: "Paneli unut", CONNECT: "Panele bağlan",
   DISCONNECT: "Panel bağlantısını kes", TEXT: "Metin", BRI: "Parlaklık", POWER: "Güç", ORIENT: "Yön", CLEAR: "Panel sıfırlama",
   SLOT: "Kayıt yeri göster", DELSLOT: "Kayıt yeri sil", TIME: "Saat", CLOCK: "Saat görünümü", FUN: "Eğlence modu",
-  PIXEL: "Piksel", BAR: "Grafik", EXIT: "Moddan çık", PWD: "Panel şifresi", PWDCHK: "Şifre doğrulama", FLIP: "Baş aşağı", RAW: "Ham bayt", REBOOT: "Yeniden başlat", BOOTLOADER: "Yükleme modu" };
-const ERR_TR = { "panel bagli degil": "Panel bağlı değil", "bilinmeyen komut": "Bilinmeyen komut", "gecersiz hex": "Geçersiz HEX",
+  PIXEL: "Piksel", BAR: "Grafik", LTEXT: "Canlı metin", SLOTS: "Kayıtları oku", EXIT: "Moddan çık", PWD: "Panel şifresi", PWDCHK: "Şifre doğrulama", FLIP: "Baş aşağı", RAW: "Ham bayt", REBOOT: "Yeniden başlat", BOOTLOADER: "Yükleme modu" };
+const ERR_TR = { "panel bagli degil": "Panel bağlı değil", "kayit bos": "Bu kayıt boş", "metin bos": "Metin boş", "bilinmeyen komut": "Bilinmeyen komut", "gecersiz hex": "Geçersiz HEX",
   "gecersiz MAC": "Geçersiz MAC", "tarama suruyor": "Tarama sürüyor", "baglanti deneniyor": "Bağlantı deneniyor",
   "baglanamadi": "Panele bağlanılamadı", "panel secilmedi": "Panel seçilmedi", "gonderilemedi": "Gönderilemedi", "kayit hatasi": "Kayıt hatası",
   "baslatilamadi": "Başlatılamadı", "sifre 6 rakam olmali": "Şifre 6 rakam olmalı", "kayit yeri yok": "Kayıt yeri seçilmedi" };
 const SET_NAME = { bri: "Parlaklık", spd: "Hız", anim: "Animasyon", vert: "Dikey yazı", fit: "Kaydırma", color: "Renk", grad: "Renk modu",
   bgon: "Arka plan", bg: "Arka plan rengi", slot: "Kayıt yeri", flip: "Baş aşağı", auto: "Otomatik bağlanma", bootsend: "Açılış metni gönderimi",
   boot: "Açılış metni", sid: "Slave adresi", baud: "Baud", halign: "Yatay hiza", valign: "Dikey hiza",
-  gstyle: "Gösterge", gtext: "Yüzde yazısı", gtsize: "Yazı boyutu", gzone: "Grafik rengi", gframe: "Çerçeve", gcol: "Çubuk rengi", gbg: "Boş kısım rengi", gval: "Grafik değeri" };
-const GSTYLES = ["Çubuk", "Segment", "Kaydırıcı"], GTEXTS = ["Yok", "Sağda", "Solda"], GTSIZES = ["Küçük", "Büyük"], GZONES = ["Tek renk", "Eşik", "Ters eşik", "Skala"];
+  gstyle: "Gösterge", gtext: "Yüzde yazısı", gtsize: "Yazı tipi", gth: "Rakam yüksekliği", lcol: "Canlı metin rengi", lspd: "Kayma hızı", gzone: "Grafik rengi", gframe: "Çerçeve", gcol: "Çubuk rengi", gbg: "Boş kısım rengi", gval: "Grafik değeri" };
+const GSTYLES = ["Çubuk", "Segment", "Kaydırıcı"], GTEXTS = ["Yok", "Sağda", "Solda"], GTSIZES = ["İnce", "Kalın"], LSPDS = ["", "Yavaş", "Orta", "Hızlı", "Çok hızlı"], GZONES = ["Tek renk", "Eşik", "Ters eşik", "Skala"];
 
 function describeOut(p) {
   const c = String(p[0]).toUpperCase();
@@ -728,9 +744,9 @@ function describeOut(p) {
     const k = p[1], v = String(p[2]);
     const val = k === "anim" ? ANIMS[+v] : k === "grad" ? GRAD_NAMES[+v] : k === "halign" ? ["Sol", "Orta", "Sağ"][+v] : k === "valign" ? { 3: "Üst", 4: "Orta", 5: "Alt" }[v]
       : k === "baud" ? (v === "2" ? "115200" : "9600") : k === "slot" ? `Kayıt ${v}`
-      : k === "gstyle" ? GSTYLES[+v] : k === "gtext" ? GTEXTS[+v] : k === "gtsize" ? GTSIZES[+v] : k === "gzone" ? GZONES[+v]
+      : k === "gstyle" ? GSTYLES[+v] : k === "gtext" ? GTEXTS[+v] : k === "gtsize" ? GTSIZES[+v] : k === "lspd" ? LSPDS[+v] : k === "gth" ? v + " px" : k === "gzone" ? GZONES[+v]
       : ["vert", "fit", "bgon", "auto", "bootsend", "flip", "gframe"].includes(k) ? (v === "1" ? "açık" : "kapalı")
-      : ["color", "bg", "gcol", "gbg"].includes(k) ? "#" + v : v;
+      : ["color", "bg", "gcol", "gbg", "lcol"].includes(k) ? "#" + v : v;
     return `${SET_NAME[k] || k} → ${val ?? v}`;
   }
   if (c === "TEXT") return `Metin gönder: “${p[1]}”`;
@@ -790,7 +806,7 @@ function handleLine(line) {
       logLine("err", `${CMD_NAME[a[1]] || a[1]}: ${msg}`, line);
       toast(msg);
       if (a[1] === "SCAN") { S.scanning = false; }
-      if (a[1] === "BAR") barDone();
+      if (a[1] === "BAR" || a[1] === "LTEXT") barDone();
       break;
     }
     default: logLine("in", line, line); return;
@@ -802,12 +818,20 @@ function onOk(a) {
   const c = a[1];
   if (c === "SET") { logLine("ok", `${SET_NAME[a[2]] || a[2]} uygulandı`, a.join("\t")); return; }
   if (c === "BAR") {
-    bar.live = true; S.cfg.gval = a[2];
+    bar.live = true; bar.lt = false; S.cfg.gval = a[2];
     if (!bar.quiet()) logLine("ok", `Grafik panelde: %${a[2]}` + (a[3] === "-" ? " (panel onayı gelmedi)" : ""), a.join("\t"));
     barDone(); renderGfxUi();
     return;
   }
-  if (c === "SLOT" || c === "TEXT" || c === "CLOCK") { bar.live = false; renderGfxUi(); }
+  if (c === "LTEXT") {
+    bar.lt = true; bar.live = false;
+    if (!bar.quiet()) logLine("ok", "Canlı metin panelde" + (a[2] === "kayiyor" ? " (kayıyor)" : ""), a.join("\t"));
+    barDone(); renderGfxUi();
+    return;
+  }
+  if (c === "SLOT" || c === "TEXT" || c === "CLOCK") { bar.live = false; bar.lt = false; renderGfxUi(); }
+  if (c === "SLOT") toast(a[3] === "-" ? `Kayıt ${a[2]} gönderildi, panel onayı gelmedi` : `Kayıt ${a[2]} panelde`);
+  if (c === "CLOCK") toast("Saat panelde");
   if (c === "SAVE") { S.saved = { ...S.cfg }; toast("Ayarlar kalıcı kaydedildi"); }
   if (c === "SCAN") { S.scanning = false; toast(`Tarama bitti: ${a[2]} cihaz`); }
   if (c === "TEXT") {
@@ -885,7 +909,8 @@ function buildStatic() {
   sw(GCOL_PRESETS, "gcolPresets", c => gfxSet("gcol", hex6(c)));
   sw(GBG_PRESETS, "gbgPresets", c => gfxSet("gbg", hex6(c)));
   $("colorPresets").prepend($("color")); $("bgPresets").prepend($("bg"));   // seçici hazır renklerle aynı satırda kaydırılsın
-  $("gcolPresets").prepend($("gcol")); $("gbgPresets").prepend($("gbg"));
+  sw(PRESETS, "lcolPresets", c => liveSet("lcol", hex6(c)));
+  $("gcolPresets").prepend($("gcol")); $("gbgPresets").prepend($("gbg")); $("lcolPresets").prepend($("lcol"));
   $("accentRow").innerHTML = "";
   COLORS.forEach(([n, l, d], i) => {
     const b = document.createElement("button"); b.className = "sw"; b.title = n; b.style.background = `linear-gradient(135deg, ${l} 50%, ${d} 50%)`;
@@ -1107,8 +1132,8 @@ function renderGfx(W, H, v, g) {
   if (g.text === 2) x0 = textArea;
   const vc = gValueColor(g, v), bg = g.bg;
   const tc = g.zone === 3 ? gScale(v) : vc;
-  if (g.text === 1) gText(set, W, H, W - gTextWidth(txt, big), txt, tc, big);
-  if (g.text === 2) gText(set, W, H, 0, txt, tc, big);
+  if (g.text === 1) gText(set, W, H, W - gTextWidth(txt, big), txt, tc, big, g.th);
+  if (g.text === 2) gText(set, W, H, 0, txt, tc, big, g.th);
   if (g.frame) {
     const fc = g.zone === 3 ? 0x808080 : vc;
     for (let x = x0; x <= x1; x++) { set(x, y0, fc); set(x, y1, fc); }
@@ -1139,12 +1164,14 @@ function renderGfx(W, H, v, g) {
   }
   return px;
 }
-function gText(set, W, H, x, s, col, big) {
+// İnce rakamlar 4×7 fonttan dikeyde uzatılır (kaynak satır = y*7/th); kalın = 16 px font
+function gText(set, W, H, x, s, col, big, th) {
+  th = Math.max(7, Math.min(H, th || 7));
   for (const ch of s) {
     if (!big) {
       const f = SMALL_FONT[ch]; if (!f) continue;
-      const y0 = Math.trunc((H - 7) / 2);
-      for (let y = 0; y < 7; y++) for (let i = 0; i < 4; i++) if (f[y][i] === "#") set(x + i, y0 + y, col);
+      const y0 = Math.trunc((H - th) / 2);
+      for (let y = 0; y < th; y++) { const row = f[Math.trunc(y * 7 / th)]; for (let i = 0; i < 4; i++) if (row[i] === "#") set(x + i, y0 + y, col); }
       x += 5; continue;
     }
     const f = PANEL_FONT[ch]; if (!f) continue;
@@ -1155,18 +1182,17 @@ function gText(set, W, H, x, s, col, big) {
 }
 function gfxStyle() {
   const c = S.cfg, n = (k, d) => c[k] === undefined ? d : +c[k];
-  return { style: n("gstyle", 0), text: n("gtext", 1), tsize: n("gtsize", 0), zone: n("gzone", 0), frame: n("gframe", 1),
+  return { style: n("gstyle", 0), text: n("gtext", 1), tsize: n("gtsize", 0), th: n("gth", 11), zone: n("gzone", 0), frame: n("gframe", 1),
            col: parseInt(c.gcol || "00C800", 16), bg: parseInt(c.gbg || "101010", 16) };
 }
-function drawGfx() {
-  const cv = $("gpv"); if (!cv || $("tab-gfx").hidden) return;
-  const W = S.info.w || 64, H = S.info.h || 16, px = Math.floor(640 / W);
+// LED noktalarıyla çiz (img: W×H renk dizisi, 0 = sönük)
+function paintLeds(cv, W, H, img) {
+  const px = Math.floor(640 / W);
   if (cv.width !== W * px || cv.height !== H * px) { cv.width = W * px; cv.height = H * px; }
   const ctx = cv.getContext("2d"), css = getComputedStyle(document.documentElement);
   const off = css.getPropertyValue("--led-off").trim() || "#222";
   ctx.fillStyle = css.getPropertyValue("--panel-bg").trim() || "#000";
   ctx.fillRect(0, 0, cv.width, cv.height);
-  const img = renderGfx(W, H, +$("gval").value, gfxStyle());
   const r = px * 0.38;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const c = img[y * W + x];
@@ -1174,18 +1200,61 @@ function drawGfx() {
     ctx.beginPath(); ctx.arc(x * px + px / 2, y * px + px / 2, r, 0, Math.PI * 2); ctx.fill();
   }
 }
-// Canlı gönderim: kart bir kareyi bitirmeden (OK BAR) yenisi gönderilmez; arada gelen son değer bekletilir
-const bar = { busy: false, pending: null, t: 0, live: false, demo: 0, quiet() { return !!this.demo; } };
-function queueBar(v) {
+function drawGfx() {
+  const cv = $("gpv"); if (!cv || $("tab-gfx").hidden) return;
+  const W = S.info.w || 64, H = S.info.h || 16;
+  paintLeds(cv, W, H, renderGfx(W, H, +$("gval").value, gfxStyle()));
+  drawLive();
+}
+
+// ---------- Canlı metin (kartın grafik.h renderLiveText ile aynı) ----------
+function liveGlyphW(ch) { const w = gInk(ch); return w || 3; }
+function liveChars(s) { return [...s].map(ch => PANEL_FONT[ch] ? ch : "?"); }
+function liveTextWidth(chs) { let w = 0; for (const ch of chs) if (PANEL_FONT[ch]) w += liveGlyphW(ch) + 1; return w > 0 ? w - 1 : 0; }
+function renderLiveText(W, H, chs, x, col) {
+  const px = new Uint32Array(W * H), y0 = Math.trunc((H - 16) / 2);
+  for (const ch of chs) {
+    const f = PANEL_FONT[ch]; if (!f) continue;
+    const gw = liveGlyphW(ch);
+    for (let y = 0; y < 16; y++) for (let i = 0; i < gw; i++)
+      if ((f[1 + y] >> i) & 1) { const xx = x + i, yy = y0 + y; if (xx >= 0 && xx < W && yy >= 0 && yy < H) px[yy * W + xx] = col; }
+    x += gw + 1;
+  }
+  return px;
+}
+const lv = { off: -1, t: 0, raf: 0 };   // off -1: kaymaya metnin basi solda iken basla (kart da boyle)
+function drawLive() {
+  cancelAnimationFrame(lv.raf);
+  const cv = $("lpv"); if (!cv || $("tab-gfx").hidden) return;
+  const W = S.info.w || 64, H = S.info.h || 16;
+  const chs = liveChars($("ltxt").value), w = liveTextWidth(chs);
+  const col = parseInt(S.cfg.lcol || "FFFFFF", 16), step = +(S.cfg.lspd || 2);
+  if (w <= W) { paintLeds(cv, W, H, renderLiveText(W, H, chs, Math.trunc((W - w) / 2), col)); return; }
+  // Kart her karede 'step' piksel kaydırır (saniyede ~6 kare); önizleme aynı hızda
+  if (lv.off < 0) lv.off = W;
+  const paint = () => paintLeds(cv, W, H, renderLiveText(W, H, chs, W - lv.off, col));
+  const frame = now => {
+    if (now - lv.t >= 160) { lv.t = now; lv.off += step; if (lv.off > w + W) lv.off = 0; paint(); }
+    lv.raf = requestAnimationFrame(frame);
+  };
+  paint();
+  lv.raf = requestAnimationFrame(frame);
+}
+
+// ---------- Canlı gönderim kuyruğu (grafik ve canlı metin) ----------
+// Kart bir kareyi bitirmeden (OK) yenisi gönderilmez; arada gelen son istek bekletilir
+const bar = { busy: false, pending: null, t: 0, live: false, lt: false, demo: 0, quiet() { return !!this.demo; } };
+function queueCmd(cmd, v) {
   if (!S.link || S.ble.state !== 3) return;
-  if (bar.busy) { bar.pending = v; return; }
+  if (bar.busy) { bar.pending = [cmd, v]; return; }
   bar.busy = true;
   clearTimeout(bar.t); bar.t = setTimeout(barDone, 2500);
-  if (bar.demo) S.link.write(`BAR\t${v}\n`); else send("BAR", v);
+  if (bar.demo) S.link.write(`${cmd}\t${v}\n`); else send(cmd, v);
 }
+const queueBar = v => queueCmd("BAR", v);
 function barDone() {
   bar.busy = false; clearTimeout(bar.t);
-  if (bar.pending !== null) { const p = bar.pending; bar.pending = null; queueBar(p); }
+  if (bar.pending !== null) { const [c, v] = bar.pending; bar.pending = null; queueCmd(c, v); }
 }
 function setGval(v, push) {
   v = Math.max(0, Math.min(100, Math.round(+v || 0)));
@@ -1195,22 +1264,30 @@ function setGval(v, push) {
 }
 // Biçim/renk değişince karta SET; grafik paneldeyse yeni biçimle hemen yeniden çiz
 function gfxSet(k, v) { setCfg(k, v); if (bar.live) queueBar(+$("gval").value); }
+function liveSet(k, v) { setCfg(k, v); drawLive(); if (bar.lt && $("ltxt").value.trim()) queueCmd("LTEXT", $("ltxt").value.trim()); }
 function stopDemo() { if (!bar.demo) return; clearInterval(bar.demo); bar.demo = 0; $("btnBarDemo").textContent = "Test: ileri-geri"; $("btnBarDemo").classList.remove("primary"); }
 function renderGfxUi() {
   const c = S.cfg, g = gfxStyle();
   segSet("gstyleSeg", g.style); segSet("gtextSeg", g.text); segSet("gtsizeSeg", g.tsize); segSet("gzoneSeg", g.zone);
   $("gtsizeField").hidden = g.text === 0;
+  $("gthField").hidden = g.text === 0 || g.tsize === 1;
+  if (document.activeElement !== $("gth")) $("gth").value = g.th;
+  $("gthV").textContent = $("gth").value + " px";
   $("gframe").checked = !!g.frame;
   if (c.gcol) $("gcol").value = "#" + c.gcol.toLowerCase();
   if (c.gbg) $("gbg").value = "#" + c.gbg.toLowerCase();
+  if (c.lcol) $("lcol").value = "#" + c.lcol.toLowerCase();
+  segSet("lspdSeg", c.lspd ?? 2);
   document.querySelectorAll("#gcolPresets .sw").forEach(b => b.classList.toggle("active", hex6(b.dataset.c) === c.gcol));
   document.querySelectorAll("#gbgPresets .sw").forEach(b => b.classList.toggle("active", hex6(b.dataset.c) === c.gbg));
+  document.querySelectorAll("#lcolPresets .sw").forEach(b => b.classList.toggle("active", hex6(b.dataset.c) === c.lcol));
   $("gcolField").hidden = g.zone !== 0;
   $("gzoneHelp").textContent = ["Çubuk seçilen renkte.", "Yeşil < 60 ≤ sarı < 85 ≤ kırmızı (ör. sıcaklık, yük).",
     "Kırmızı < 20 ≤ sarı < 40 ≤ yeşil (ör. depo seviyesi).", "Konuma göre yeşilden kırmızıya renk skalası."][g.zone];
-  const live = bar.live && S.ble.state === 3;
-  $("gfxChip").textContent = live ? "Panelde" : "Panelde değil";
-  $("gfxChip").classList.toggle("dirty", live);
+  const on = S.ble.state === 3;
+  const st = on && bar.live ? "Grafik panelde" : on && bar.lt ? "Canlı metin panelde" : "Panelde değil";
+  $("gfxChip").textContent = st;
+  $("gfxChip").classList.toggle("dirty", st !== "Panelde değil");
   drawGfx();
 }
 
@@ -1506,7 +1583,7 @@ function bind() {
     document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("active", x === b));
     document.querySelectorAll("main > section").forEach(s => s.hidden = s.id !== "tab-" + b.dataset.tab);
     if (b.dataset.tab === "text") drawPreview();
-    if (b.dataset.tab === "gfx") drawGfx();
+    if (b.dataset.tab === "gfx") drawGfx(); else cancelAnimationFrame(lv.raf);
     if (b.dataset.tab === "log") { const l = $("log"); l.scrollTop = l.scrollHeight; }
   });
   $("dirtyChip").onclick = () => document.querySelector('#tabs [data-tab="set"]').click();
@@ -1545,12 +1622,32 @@ function bind() {
   $("flip").onchange = e => setCfg("flip", e.target.checked ? 1 : 0);
   $("btnTime").onclick = () => { syncTime(); toast("Saat eşitlendi"); };
   // Saat: uygulamadaki gibi stile dokununca hemen gönder (saat bağlanınca zaten eşitlendi)
-  let clkStyle = 1;
-  const sendClock = () => { if (needPanel()) { segSet("clkSeg", clkStyle); send("CLOCK", clkStyle, $("clk24").checked ? 1 : 0, $("clkDate").checked ? 1 : 0); } };
-  segBind("clkSeg", v => { clkStyle = +v; sendClock(); });
+  // Saat: yalnız görünüm 2 (MNB)
+  const sendClock = () => { if (needPanel()) { stopDemo(); send("CLOCK", 2, $("clk24").checked ? 1 : 0, $("clkDate").checked ? 1 : 0); } };
+  $("btnClock").onclick = sendClock;
   $("clk24").onchange = sendClock; $("clkDate").onchange = sendClock;
-  $("btnSlotShow").onclick = () => needPanel() && send("SLOT", S.ctrlSlot);
-  $("btnSlotDel").onclick = () => { if (needPanel() && confirm(`Kayıt ${S.ctrlSlot} silinsin mi?`)) send("DELSLOT", S.ctrlSlot); };
+  $("btnSlotShow").onclick = () => {
+    if (!S.slots[S.ctrlSlot]) { toast(`Kayıt ${S.ctrlSlot} boş`); return; }
+    if (needPanel()) { stopDemo(); send("SLOT", S.ctrlSlot); }
+  };
+  $("btnSlotDel").onclick = () => {
+    if (!S.link) { toast("Kart bağlı değil"); return; }
+    if (confirm(`Kayıt ${S.ctrlSlot} silinsin mi? (Panelde gösterilen metin değişmez)`)) send("DELSLOT", S.ctrlSlot);
+  };
+
+  // Canlı metin
+  let ltT = 0;
+  const sendLtext = () => { const t = $("ltxt").value.trim(); if (!t) { toast("Metin boş"); return; } stopDemo(); queueCmd("LTEXT", t); };
+  $("btnLtext").onclick = () => { if (needPanel()) sendLtext(); };
+  $("ltxt").addEventListener("input", () => {
+    lv.off = -1; drawLive();
+    if ($("ltLive").checked && S.ble.state === 3 && $("ltxt").value.trim()) { clearTimeout(ltT); ltT = setTimeout(sendLtext, 250); }
+  });
+  $("ltxt").addEventListener("keydown", e => { if (e.key === "Enter") $("btnLtext").click(); });
+  $("lcol").addEventListener("change", e => liveSet("lcol", hex6(e.target.value)));
+  segBind("lspdSeg", v => liveSet("lspd", v));
+  $("gth").addEventListener("input", e => { $("gthV").textContent = e.target.value + " px"; S.cfg.gth = e.target.value; drawGfx(); });
+  $("gth").addEventListener("change", e => { S.cfg.gth = undefined; gfxSet("gth", e.target.value); });
 
   // Grafik
   $("gval").addEventListener("input", e => { stopDemo(); setGval(e.target.value, bar.live); });
@@ -1600,7 +1697,10 @@ function bind() {
     const { u8, ver, label } = fw.pending; fw.pending = null;
     await runFlash(p, u8, ver, label);
   };
-  $("btnSlotDelAll").onclick = () => { if (needPanel() && confirm("1–10 arası tüm kayıt yerleri silinsin mi?")) send("DELSLOT", 1, 2, 3, 4, 5, 6, 7, 8, 9, 10); };
+  $("btnSlotDelAll").onclick = () => {
+    if (!S.link) { toast("Kart bağlı değil"); return; }
+    if (confirm("Kartta kayıtlı 1–10 arası tüm metinler silinsin mi? (Panelde gösterilen metin değişmez)")) send("DELSLOT", 1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
+  };
   const pwdOk = () => { const p = $("pwd").value.trim(); if (!/^\d{6}$/.test(p)) { toast("Şifre 6 rakam olmalı"); return null; } return p; };
   $("btnPwdSet").onclick = () => { const p = pwdOk(); if (p && needPanel() && confirm(`Panele ${p} şifresi koyulsun mu? Unutursanız iPixel uygulaması bağlanamaz.`)) send("PWD", 1, p); };
   $("btnPwdDel").onclick = () => { const p = pwdOk(); if (p && needPanel()) send("PWD", 0, p); };
